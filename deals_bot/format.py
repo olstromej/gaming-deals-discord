@@ -53,6 +53,15 @@ def embed_for(deal: Deal) -> dict:
         embed["fields"].append(
             {"name": "Ends", "value": deal.ends_text[:1024], "inline": True}
         )
+    if deal.review_label:
+        reviews = deal.review_label
+        if deal.review_count:
+            reviews = f"{deal.review_label} ({deal.review_count:,})"
+        embed["fields"].append({"name": "Reviews", "value": reviews[:1024], "inline": True})
+    if deal.metacritic is not None:
+        embed["fields"].append(
+            {"name": "Metacritic", "value": str(deal.metacritic), "inline": True}
+        )
     if deal.image_url and deal.image_url.startswith("https://"):
         embed["image"] = {"url": deal.image_url}
     return embed
@@ -82,6 +91,14 @@ def render_deal(deal: Deal, index: int) -> str:
     ]
     if deal.ends_text:
         lines.append(f"   ends: {deal.ends_text}")
+    if deal.review_label:
+        reviews = deal.review_label
+        if deal.review_count:
+            reviews = f"{deal.review_label} ({deal.review_count:,})"
+        lines.append(f"   reviews: {reviews}")
+    if deal.kind == "psplus" and deal.blurb:
+        for blurb_line in deal.blurb.splitlines():
+            lines.append(f"   {blurb_line}")
     lines.append(f"   link: {deal.url}")
     if deal.image_url:
         lines.append(f"   image: {deal.image_url}")

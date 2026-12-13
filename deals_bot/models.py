@@ -27,6 +27,14 @@ class Deal:
     url: str
     image_url: str | None
     blurb: str
+    original_price_cents: int | None = None
+    review_count: int | None = None
+    review_score: int | None = None
+    review_label: str | None = None
+    metacritic: int | None = None
+    # Steam: review count. PlayStation: 1-based best-seller rank (lower is more popular).
+    popularity: int | None = None
+    score: float = 0.0
 
     @property
     def price_line(self) -> str:

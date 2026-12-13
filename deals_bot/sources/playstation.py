@@ -4,15 +4,32 @@ import json
 import re
 import sys
 import urllib.parse
-from html import unescape
+from datetime import date
+from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree
 
 from deals_bot.config import Config
 from deals_bot.errors import DealsError
-from deals_bot.filtering import passes_discount
+from deals_bot.filtering import passes_discount, playstation_notable_score
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
+from deals_bot.prices import price_to_cents
 from deals_bot.sources.steam import clean_title
+
+MONTH_NUMBERS = {
+    "january": 1,
+    "february": 2,
+    "march": 3,
+    "april": 4,
+    "may": 5,
+    "june": 6,
+    "july": 7,
+    "august": 8,
+    "september": 9,
+    "october": 10,
+    "november": 11,
+    "december": 12,
+}
 
 CONTENT_TAG = "{http://purl.org/rss/1.0/modules/content/}encoded"
 MONTHLY_TITLE = re.compile(
@@ -64,7 +81,7 @@ def ps_deals_url(config: Config, offset: int) -> str:
     variables = {
         "id": config.ps_deals_category_id,
         "pageArgs": {"size": config.ps_page_size, "offset": offset},
-        "sortBy": {"name": "productName", "isAscending": True},
+        "sortBy": {"name": "sales30", "isAscending": False},
         "filterBy": ["targetPlatforms:PS5"] if config.ps5_only else [],
         "facetOptions": [],
     }
@@ -96,11 +113,6 @@ def _norm_name(value: str) -> str:
     )
     text = re.sub(r"[^a-z0-9+]+", " ", text)
     return " ".join(text.split())
-
-
-def _slug(value: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", clean_title(value).casefold()).strip("-")
-    return slug or "game"
 
 
 def _is_content_image(src: str) -> bool:
@@ -192,26 +204,55 @@ def _feed_items(root: ElementTree.Element) -> list[ElementTree.Element]:
     return list(root.iter("{*}item"))
 
 
-def parse_psplus_feed(xml_bytes: bytes) -> list[Deal]:
-    """Monthly Essential games from the PlayStation Blog PS Plus category feed.
+def _announced_on(item: ElementTree.Element, link: str) -> date | None:
+    published = item.findtext("pubDate")
+    if published:
+        try:
+            return parsedate_to_datetime(published).date()
+        except (TypeError, ValueError, IndexError):
+            pass
+    match = re.search(r"/(\d{4})/(\d{2})/(\d{2})/", link)
+    if not match:
+        return None
+    return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
 
-    Game Catalog posts are Extra and Premium, so they are ignored. Each game
-    named in a monthly-games title becomes one deal. The link is the blog
-    post, because the feed does not include PlayStation Store product URLs.
+
+def _month_year(month_name: str, announced: date | None) -> tuple[int, int] | None:
+    month = MONTH_NUMBERS.get(month_name.casefold())
+    if month is None or announced is None:
+        return None
+    year = announced.year + (1 if announced.month > month else 0)
+    return year, month
+
+
+def _is_current_or_upcoming(year: int, month: int, today: date) -> bool:
+    if today.month == 12:
+        upcoming = (today.year + 1, 1)
+    else:
+        upcoming = (today.year, today.month + 1)
+    return (year, month) in {(today.year, today.month), upcoming}
+
+
+def parse_psplus_feed(xml_bytes: bytes, today: date | None = None) -> list[Deal]:
+    """One embed per current or upcoming Essential month.
+
+    Game Catalog posts are Extra and Premium, so they are ignored. Months
+    older than this month and next month are ignored too. The link is the
+    blog post, because the feed does not include PlayStation Store product URLs.
     """
 
+    today = today or date.today()
     try:
         root = ElementTree.fromstring(xml_bytes)
     except ElementTree.ParseError as exc:
         raise DealsError("PlayStation Blog feed was not valid XML") from exc
 
-    deals: list[Deal] = []
+    by_month: dict[str, tuple[date, Deal]] = {}
     for item in _feed_items(root):
         title = clean_title(item.findtext("title") or "")
         if "monthly games" not in title.casefold():
             continue
         link = clean_title(item.findtext("link") or "")
-        guid = clean_title(item.findtext("guid") or "") or link
         if not link:
             continue
         content_node = item.find(CONTENT_TAG)
@@ -221,51 +262,57 @@ def parse_psplus_feed(xml_bytes: bytes) -> list[Deal]:
         elif item.findtext("description"):
             html = item.findtext("description") or ""
         matched = MONTHLY_TITLE.search(title)
-        if matched:
-            month = matched.group("month")
-            games = _split_games(matched.group("games"))
-        else:
-            month = ""
-            games = [title]
+        if not matched:
+            continue
+        month_name = matched.group("month")
+        games = _split_games(matched.group("games"))
         if not games:
             continue
+        announced = _announced_on(item, link)
+        placed = _month_year(month_name, announced)
+        if placed is None or announced is None:
+            continue
+        year, month = placed
+        if not _is_current_or_upcoming(year, month, today):
+            continue
         sections = _sections(html)
-        window = _availability(html)
-        fallback_image = next((image for _, _, image in sections if image), None)
-        used: set[str] = set()
-        for index, game in enumerate(games, start=1):
+        lines: list[str] = []
+        platform_tokens: list[str] = []
+        image = None
+        for game in games:
             found = _match_section(game, sections)
             if found:
-                platform, image = found
+                platform, game_image = found
             else:
-                platform, image = "PlayStation", fallback_image
-            slug = _slug(game)
-            if slug in used:
-                slug = f"{slug}-{index}"
-            used.add(slug)
-            blurb = "PlayStation Plus Essential monthly game"
-            if month:
-                blurb += f" for {month}"
-            blurb += "."
-            deals.append(
-                Deal(
-                    key=f"psplus:{guid}:{slug}",
-                    external_id=f"{guid}:{slug}",
-                    title=game,
-                    platform=platform or "PlayStation",
-                    source="psplus",
-                    kind="psplus",
-                    price="Included with PS Plus Essential",
-                    original_price=None,
-                    discount_percent=None,
-                    ends_at=None,
-                    ends_label=window,
-                    url=link,
-                    image_url=image,
-                    blurb=blurb,
-                )
-            )
-    return deals
+                platform, game_image = "PlayStation", None
+            lines.append(f"• {game} ({platform})")
+            for token in platform.split(","):
+                token = token.strip()
+                if token and token not in platform_tokens:
+                    platform_tokens.append(token)
+            if image is None and game_image:
+                image = game_image
+        key = f"psplus:{year}-{month:02d}"
+        deal = Deal(
+            key=key,
+            external_id=key,
+            title=f"PlayStation Plus Essential — {month_name} {year}",
+            platform=", ".join(platform_tokens) or "PlayStation",
+            source="psplus",
+            kind="psplus",
+            price="Included with PS Plus Essential",
+            original_price=None,
+            discount_percent=None,
+            ends_at=None,
+            ends_label=_availability(html),
+            url=link,
+            image_url=image,
+            blurb="\n".join(lines),
+        )
+        current = by_month.get(key)
+        if current is None or announced >= current[0]:
+            by_month[key] = (announced, deal)
+    return [entry[1] for entry in by_month.values()]
 
 
 def _discount(price: dict) -> tuple[int | None, bool]:
@@ -354,6 +401,11 @@ def parse_deal_products(
                 "PlayStation Store deal in the US. "
                 "The listed price is tied to PlayStation Plus."
             )
+        rank = product.get("_sales_rank")
+        sales_rank = rank if isinstance(rank, int) and rank > 0 else None
+        score = 0.0
+        if kind == "deal" and percent and sales_rank:
+            score = playstation_notable_score(percent, sales_rank)
         deals.append(
             Deal(
                 key=f"psn:{product_id}:{percent}",
@@ -370,6 +422,9 @@ def parse_deal_products(
                 url=f"https://store.playstation.com/{locale}/product/{product_id}",
                 image_url=_image(product.get("media")),
                 blurb=blurb,
+                original_price_cents=price_to_cents(original),
+                popularity=sales_rank,
+                score=score,
             )
         )
     return deals
@@ -393,18 +448,27 @@ def fetch_psplus(client: HttpClient, config: Config) -> list[Deal]:
         config.ps_feed_url,
         headers={"Accept": "application/rss+xml, application/xml, text/xml, */*"},
     )
-    deals = parse_psplus_feed(body)
-    print(f"PlayStation Plus monthly games in the feed: {len(deals)}", file=sys.stderr)
+    deals = parse_psplus_feed(body, today=date.today())
+    print(
+        f"PlayStation Plus months (this month or next): {len(deals)}",
+        file=sys.stderr,
+    )
     return deals
 
 
 def fetch_ps_deals(client: HttpClient, config: Config) -> list[Deal]:
     audience = "PS5" if config.ps5_only else "PS4 and PS5"
-    print(
-        f"Fetching {audience} PlayStation Store deals at "
-        f"{config.min_discount_percent}% off or more...",
-        file=sys.stderr,
-    )
+    if config.enable_deals:
+        print(
+            f"Fetching {audience} PlayStation Store deals at "
+            f"{config.min_discount_percent}% off or more...",
+            file=sys.stderr,
+        )
+    else:
+        print(
+            f"Fetching {audience} PlayStation Store for free-to-keep games...",
+            file=sys.stderr,
+        )
     deals: list[Deal] = []
     seen: set[str] = set()
     offset = 0
@@ -419,6 +483,7 @@ def fetch_ps_deals(client: HttpClient, config: Config) -> list[Deal]:
         if not isinstance(products, list):
             raise DealsError("PlayStation Store page did not include products")
         fresh_ids = []
+        stamped = []
         for product in products:
             if not isinstance(product, dict):
                 continue
@@ -427,10 +492,13 @@ def fetch_ps_deals(client: HttpClient, config: Config) -> list[Deal]:
                 continue
             seen.add(product_id)
             fresh_ids.append(product_id)
+            copy = dict(product)
+            copy["_sales_rank"] = len(seen)
+            stamped.append(copy)
         if products and not fresh_ids:
             raise DealsError("PlayStation Store paging repeated a page; refusing to continue")
         parsed = parse_deal_products(
-            products,
+            stamped,
             locale=config.ps_locale,
             ps5_only=config.ps5_only,
             classifications=classifications,
@@ -449,6 +517,10 @@ def fetch_ps_deals(client: HttpClient, config: Config) -> list[Deal]:
         if info.get("isLast") or not products or (total and offset >= total):
             break
         client.pause(config.request_pause_seconds)
+    if not config.enable_deals:
+        deals = [deal for deal in deals if deal.kind == "free_to_keep"]
+        print(f"PlayStation Store free to keep: {len(deals)}", file=sys.stderr)
+        return deals
     print(
         f"PlayStation Store deals at {config.min_discount_percent}% or more: {len(deals)}",
         file=sys.stderr,

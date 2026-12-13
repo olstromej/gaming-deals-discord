@@ -1,6 +1,7 @@
 """PlayStation Blog RSS and PlayStation Store deal fixtures."""
 
 import copy
+from datetime import date
 from urllib.parse import parse_qs, urlparse
 
 from deals_bot.config import Config
@@ -21,7 +22,7 @@ def test_deals_request_targets_the_us_all_deals_grid():
     assert query["operationName"] == ["categoryGridRetrieve"]
     variables = parse_qs(urlparse(url).query)["variables"][0]
     assert "3f772501-f6f8-49b7-abac-874a88ca4897" in variables
-    assert "productName" in variables
+    assert "sales30" in variables
     assert "targetPlatforms:PS5" in variables
     assert config.ps_graphql_sha256 in query["extensions"][0]
     headers = ps_headers(config)
@@ -29,45 +30,56 @@ def test_deals_request_targets_the_us_all_deals_grid():
     assert config.ps_feed_url == "https://blog.playstation.com/category/ps-plus/feed/"
 
 
-def test_monthly_games_from_saved_feed_skip_the_catalog():
-    deals = parse_psplus_feed((FIXTURES / "psplus_feed.xml").read_bytes())
-    titles = {deal.title for deal in deals}
-    assert "Tony Hawk’s Pro Skater 3+4" in titles
-    assert "Dragon Ball Xenoverse 2" in titles
-    assert "Amnesia: The Bunker" in titles
-    assert "Sniper Elite: Resistance" in titles
-    assert "MLB The Show 26" in titles
-    assert "Wobbly Life" in titles
-    assert "Chained Echoes" in titles
-    assert "Dead Island 2" in titles
-    assert "Tomb Raider IV – VI Remastered" in titles
-    assert "Astro Bot" not in titles
-    assert all(deal.kind == "psplus" and deal.source == "psplus" for deal in deals)
-    assert all("game-catalog" not in deal.url for deal in deals)
-    assert len({deal.url for deal in deals}) == 5
+def test_monthly_games_from_saved_feed_are_one_post_for_the_current_month():
+    deals = parse_psplus_feed(
+        (FIXTURES / "psplus_feed.xml").read_bytes(),
+        today=date(2026, 12, 13),
+    )
+    assert len(deals) == 1
+    month = deals[0]
+    assert month.kind == "psplus"
+    assert month.title == "PlayStation Plus Essential — December 2026"
+    assert month.key == "psplus:2026-12"
+    assert "Tony Hawk’s Pro Skater 3+4 (PS5, PS4)" in month.blurb
+    assert "Dragon Ball Xenoverse 2 (PS5, PS4)" in month.blurb
+    assert "Amnesia: The Bunker (PS4)" in month.blurb
+    assert "Sniper Elite" not in month.blurb
+    assert "Astro Bot" not in month.blurb
+    assert "game-catalog" not in month.url
+    assert "PS5" in month.platform and "PS4" in month.platform
+    assert "December 1" in month.ends_text
+    assert "January 4" in month.ends_text
+    assert "393a7151" in month.image_url
+    assert month.url.startswith("https://blog.playstation.com/")
+    assert passes_discount(month, 99)
 
-    tony = next(deal for deal in deals if deal.title.startswith("Tony Hawk"))
-    assert "PS5" in tony.platform and "PS4" in tony.platform
-    assert "December 1" in tony.ends_text
-    assert "January 4" in tony.ends_text
-    assert "393a7151" in tony.image_url
-    assert tony.url.startswith("https://blog.playstation.com/")
-    assert "December" in tony.blurb
-    assert passes_discount(tony, 99)
 
-    amnesia = next(deal for deal in deals if deal.title == "Amnesia: The Bunker")
-    assert amnesia.platform == "PS4"
-    assert "2bb62e66" in amnesia.image_url
-
-    sniper = next(deal for deal in deals if deal.title == "Sniper Elite: Resistance")
-    assert sniper.platform == "PS5, PS4"
-    assert sniper.image_url and "blog.playstation.com" in sniper.image_url
-    mlb = next(deal for deal in deals if deal.title == "MLB The Show 26")
-    assert mlb.platform == "PS5"
-    assert mlb.image_url
-    chained = next(deal for deal in deals if deal.title == "Chained Echoes")
-    assert chained.platform == "PS4"
-    assert chained.image_url
+def test_upcoming_month_is_kept_and_the_month_after_is_not():
+    feed = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel>
+      <item>
+        <title>PlayStation Plus Monthly Games for January: Next Game</title>
+        <link>https://blog.playstation.com/2026/12/20/january/</link>
+        <pubDate>Sun, 20 Dec 2026 16:00:00 +0000</pubDate>
+        <description>Available from Tuesday January 5 to Monday February 1.</description>
+      </item>
+      <item>
+        <title>PlayStation Plus Monthly Games for February: Later Game</title>
+        <link>https://blog.playstation.com/2026/12/28/february/</link>
+        <pubDate>Mon, 28 Dec 2026 16:00:00 +0000</pubDate>
+        <description>Available from Tuesday February 2 to Monday March 1.</description>
+      </item>
+      <item>
+        <title>PlayStation Plus Monthly Games for November: Old Game</title>
+        <link>https://blog.playstation.com/2026/10/28/november/</link>
+        <pubDate>Wed, 28 Oct 2026 16:00:00 +0000</pubDate>
+        <description>from Tuesday November 3 to Monday November 30.</description>
+      </item>
+    </channel></rss>
+    """.encode()
+    deals = parse_psplus_feed(feed, today=date(2026, 12, 13))
+    assert [deal.key for deal in deals] == ["psplus:2027-01"]
+    assert "Next Game" in deals[0].blurb
 
 
 def test_store_fixture_filters_discount_platform_and_type():

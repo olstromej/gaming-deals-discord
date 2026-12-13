@@ -28,6 +28,12 @@ def make_deal(**overrides) -> Deal:
         url="https://store.steampowered.com/app/1",
         image_url="https://example.com/header.jpg",
         blurb="Steam deal.",
+        original_price_cents=2000,
+        review_count=5000,
+        review_score=8,
+        review_label="Very Positive",
+        popularity=5000,
+        score=296.0,
     )
     base.update(overrides)
     return Deal(**base)

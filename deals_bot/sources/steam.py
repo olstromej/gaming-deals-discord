@@ -9,7 +9,8 @@ from html import unescape
 
 from deals_bot.config import Config
 from deals_bot.errors import DealsError
-from deals_bot.filtering import passes_discount
+from deals_bot.filtering import passes_discount, steam_notable_score
+from deals_bot.prices import price_to_cents
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
 
@@ -74,6 +75,7 @@ def steam_query_url(config: Config, start: int) -> str:
         "data_request": {
             "include_basic_info": True,
             "include_all_purchase_options": True,
+            "include_reviews": True,
         },
     }
     encoded = urllib.parse.quote(json.dumps(payload, separators=(",", ":")))
@@ -92,6 +94,35 @@ def _as_int(value: object) -> int | None:
         return int(text)
     except ValueError:
         return None
+
+
+def _review_summary(item: dict) -> tuple[int | None, int | None, str | None]:
+    reviews = item.get("reviews")
+    if not isinstance(reviews, dict):
+        return None, None, None
+    summary = reviews.get("summary_filtered") or reviews.get("summary_unfiltered") or {}
+    if not isinstance(summary, dict):
+        return None, None, None
+    label = summary.get("review_score_label")
+    return (
+        _as_int(summary.get("review_count")),
+        _as_int(summary.get("review_score")),
+        str(label) if label else None,
+    )
+
+
+def _metacritic_score(item: dict) -> int | None:
+    """Use a Metacritic score only when this response actually includes one."""
+
+    for key in ("metacritic", "metacritic_score"):
+        value = item.get(key)
+        if isinstance(value, dict):
+            score = _as_int(value.get("score"))
+        else:
+            score = _as_int(value)
+        if score is not None:
+            return score
+    return None
 
 
 def _header_image(appid: str) -> str:
@@ -210,6 +241,19 @@ def parse_store_items(payload: object) -> list[Deal]:
             final_price = f"${final_cents / 100:.2f}"
         if not original_price and original_cents is not None:
             original_price = f"${original_cents / 100:.2f}"
+        if original_cents is None:
+            original_cents = price_to_cents(original_price)
+        review_count, review_score, review_label = _review_summary(item)
+        metacritic = _metacritic_score(item)
+        score = 0.0
+        if kind == "deal" and percent and review_count:
+            score = steam_notable_score(percent, review_count)
+        if kind == "free_to_keep":
+            blurb = "Temporarily free to keep on Steam."
+        elif review_label and review_count:
+            blurb = f"Steam deal. {review_label} ({review_count:,} reviews)."
+        else:
+            blurb = "Steam deal."
         app = str(appid)
         deals.append(
             Deal(
@@ -226,11 +270,14 @@ def parse_store_items(payload: object) -> list[Deal]:
                 ends_label=None,
                 url=f"https://store.steampowered.com/app/{app}",
                 image_url=_header_image(app),
-                blurb=(
-                    "Temporarily free to keep on Steam."
-                    if kind == "free_to_keep"
-                    else "Steam deal."
-                ),
+                blurb=blurb,
+                original_price_cents=original_cents,
+                review_count=review_count,
+                review_score=review_score,
+                review_label=review_label,
+                metacritic=metacritic,
+                popularity=review_count,
+                score=score,
             )
         )
     return deals
@@ -347,13 +394,17 @@ def fetch_steam_deals(client: HttpClient, config: Config) -> list[Deal]:
 
 
 def fetch_steam(client: HttpClient, config: Config) -> list[Deal]:
-    """Free-to-keep games win when the same app is also listed as a discount.
+    """Free-to-keep games always. Paid discounts only when enable_deals is on.
 
-    If the discount query also knows that app is free and has an end time,
-    that record replaces the search hit so the alert can say when it ends.
+    If the discount query also knows that a free app has an end time, that
+    record replaces the search hit so the alert can say when it ends.
     """
 
-    free = {deal.external_id: deal for deal in fetch_steam_free(client, config)}
+    free_games = fetch_steam_free(client, config)
+    if not config.enable_deals:
+        print("Paid Steam deal alerts are off (enable_deals is false).", file=sys.stderr)
+        return free_games
+    free = {deal.external_id: deal for deal in free_games}
     for deal in fetch_steam_deals(client, config):
         existing = free.get(deal.external_id)
         if existing is None:

@@ -34,8 +34,15 @@ def test_missing_end_time_omits_the_field_and_insecure_images_are_dropped():
     assert "Ends" not in {field["name"] for field in embed["fields"]}
     assert "image" not in embed
 
-    labeled = make_deal(ends_label="Tuesday, December 1 to Monday January 4", kind="psplus", source="psplus")
-    assert embed_for(labeled)["fields"][-1]["value"].startswith("Tuesday, December 1")
+    labeled = make_deal(
+        ends_label="Tuesday, December 1 to Monday January 4",
+        kind="psplus",
+        source="psplus",
+        review_label=None,
+        review_count=None,
+    )
+    fields = {field["name"]: field["value"] for field in embed_for(labeled)["fields"]}
+    assert fields["Ends"].startswith("Tuesday, December 1")
 
 
 def test_messages_batch_embeds_and_disable_mentions():

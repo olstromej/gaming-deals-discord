@@ -6,7 +6,9 @@ import urllib.error
 
 import pytest
 
-from deals_bot.cli import prioritize, run
+from deals_bot.cli import run
+from deals_bot.config import Config
+from deals_bot.filtering import choose_alerts
 from deals_bot.errors import DealsError, HttpError
 from deals_bot.http_client import HttpClient
 from deals_bot.state import load_state
@@ -40,31 +42,50 @@ def test_newer_ps_plus_posts_sort_ahead_of_older_ones():
     older = make_deal(
         kind="psplus",
         source="psplus",
-        key="psplus:old",
-        title="Older Game",
+        key="psplus:2026-08",
+        title="PlayStation Plus Essential — August 2026",
         url="https://blog.playstation.com/2026/07/28/older/",
         discount_percent=None,
     )
     newer = make_deal(
         kind="psplus",
         source="psplus",
-        key="psplus:new",
-        title="Newer Game",
+        key="psplus:2026-12",
+        title="PlayStation Plus Essential — December 2026",
         url="https://blog.playstation.com/2026/11/25/newer/",
         discount_percent=None,
     )
-    assert [deal.title for deal in prioritize([older, newer])] == ["Newer Game", "Older Game"]
+    ordered = choose_alerts([older, newer], Config())
+    assert [deal.title for deal in ordered] == [
+        "PlayStation Plus Essential — December 2026",
+        "PlayStation Plus Essential — August 2026",
+    ]
 
 
 def test_seed_marks_everything_and_a_later_run_is_quiet(tmp_path, capsys):
     state = tmp_path / "seen.json"
-    deals = [make_deal(key="steam:1:80:0", title="Kept"), make_deal(key="psn:abc:75", title="Deal", source="ps_store")]
+    deals = [
+        make_deal(
+            kind="free_to_keep",
+            key="steam:1:100:0",
+            title="Kept",
+            discount_percent=100,
+            price="Free",
+        ),
+        make_deal(
+            kind="psplus",
+            source="psplus",
+            key="psplus:2026-12",
+            title="PlayStation Plus Essential — December 2026",
+            discount_percent=None,
+        ),
+    ]
     client = FakeClient()
     assert run(["--seed", "--state", str(state)], {}, client, _fetch(deals)) == 0
     assert not client.payloads
     loaded = load_state(state)
     assert loaded.seeded is True
-    assert set(loaded.seen) == {"steam:1:80:0", "psn:abc:75"}
+    assert set(loaded.seen) == {"steam:1:100:0", "psplus:2026-12"}
 
     assert run(["--state", str(state)], {}, client, _fetch(deals)) == 0
     assert "No new deals." in capsys.readouterr().out
@@ -73,7 +94,14 @@ def test_seed_marks_everything_and_a_later_run_is_quiet(tmp_path, capsys):
 
 def test_dry_run_prints_items_without_saving_or_posting(tmp_path, capsys):
     state = tmp_path / "seen.json"
-    deal = make_deal(title="Visible Deal", url="https://store.steampowered.com/app/9")
+    deal = make_deal(
+        kind="free_to_keep",
+        key="steam:9:100:0",
+        title="Visible Deal",
+        discount_percent=100,
+        price="Free",
+        url="https://store.steampowered.com/app/9",
+    )
     client = FakeClient()
     assert run(["--dry-run", "--state", str(state)], {}, client, _fetch([deal])) == 0
     out = capsys.readouterr().out
@@ -99,10 +127,14 @@ def test_seeded_run_posts_only_new_keys_and_a_deeper_discount_is_new(tmp_path):
     state = tmp_path / "seen.json"
     client = FakeClient()
     original = make_deal(key="steam:5:75:10", title="Sale", discount_percent=75)
-    assert run(["--seed", "--state", str(state)], {}, client, _fetch([original])) == 0
+    enabled = {"ENABLE_DEALS": "true"}
+    assert run(["--seed", "--state", str(state)], enabled, client, _fetch([original])) == 0
     deeper = make_deal(key="steam:5:90:10", title="Sale", discount_percent=90, price="$2.00")
-    env = {"DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/123/secret"}
-    assert run(["--state", str(state), "--max-posts", "10"], env, client, _fetch([original, deeper])) == 0
+    env = {
+        "ENABLE_DEALS": "true",
+        "DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/123/secret",
+    }
+    assert run(["--state", str(state), "--max-deals", "10"], env, client, _fetch([original, deeper])) == 0
     assert len(client.payloads) == 1
     assert client.payloads[0]["allowed_mentions"] == {"parse": []}
     assert client.payloads[0]["embeds"][0]["title"] == "Sale"
@@ -116,7 +148,13 @@ def test_batches_of_one_record_a_partial_send(tmp_path):
     state = tmp_path / "seen.json"
     config_path = tmp_path / "config.json"
     config_path.write_text(
-        json.dumps({"discord": {"batch_size": 1, "pause_seconds": 0}, "max_posts_per_run": 0}),
+        json.dumps(
+            {
+                "enable_deals": True,
+                "discord": {"batch_size": 1, "pause_seconds": 0},
+                "max_deals_per_platform": 5,
+            }
+        ),
         encoding="utf-8",
     )
     deals = [
@@ -142,10 +180,37 @@ def test_batches_of_one_record_a_partial_send(tmp_path):
 
 def test_missing_webhook_does_not_mark_deals_seen(tmp_path):
     state = tmp_path / "seen.json"
+    free = make_deal(
+        kind="free_to_keep",
+        key="steam:1:100:0",
+        title="Free",
+        discount_percent=100,
+        price="Free",
+    )
     assert run(["--seed", "--state", str(state)], {}, FakeClient(), _fetch([])) == 0
     with pytest.raises(DealsError):
-        run(["--state", str(state)], {}, FakeClient(), _fetch([make_deal()]))
+        run(["--state", str(state)], {}, FakeClient(), _fetch([free]))
     assert load_state(state).seen == {}
+
+
+def test_paid_deals_stay_off_unless_the_flag_is_on():
+    paid = make_deal(title="Paid Sale")
+    free = make_deal(
+        kind="free_to_keep",
+        key="steam:3:100:0",
+        title="Free Game",
+        discount_percent=100,
+        price="Free",
+    )
+    assert [deal.title for deal in choose_alerts([paid, free], Config())] == ["Free Game"]
+    enabled = choose_alerts([paid, free], Config(enable_deals=True))
+    assert {deal.title for deal in enabled} == {"Free Game", "Paid Sale"}
+
+
+def test_enabled_deals_keep_only_the_top_scores_per_platform():
+    deals = [make_deal(key=f"steam:{index}:80:0", title=f"Game {index}", score=float(index)) for index in range(8)]
+    chosen = choose_alerts(deals, Config(enable_deals=True, max_deals_per_platform=5))
+    assert [deal.title for deal in chosen] == [f"Game {index}" for index in range(7, 2, -1)]
 
 
 def test_http_client_retries_429_then_reads_json():

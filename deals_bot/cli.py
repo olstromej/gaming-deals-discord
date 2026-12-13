@@ -2,7 +2,6 @@
 
 import argparse
 import os
-import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,6 +10,7 @@ from deals_bot.collect import collect_deals
 from deals_bot.config import load_config, load_dotenv
 from deals_bot.discord import deliver
 from deals_bot.errors import DealsError, PartialDelivery
+from deals_bot.filtering import choose_alerts
 from deals_bot.format import render_deal
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
@@ -19,46 +19,6 @@ from deals_bot.state import load_state, save_state
 
 def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def _psplus_age(deal: Deal) -> int:
-    """Smaller means a newer PlayStation Blog post, using the date in the URL."""
-
-    match = re.search(r"/(\d{4})/(\d{2})/(\d{2})/", deal.url)
-    if not match:
-        return 0
-    return 99999999 - int("".join(match.groups()))
-
-
-def prioritize(deals: list[Deal]) -> list[Deal]:
-    """PS Plus (newest post first), then free games, then PlayStation, then Steam."""
-
-    def rank(deal: Deal) -> tuple:
-        if deal.kind == "psplus":
-            group = 0
-        elif deal.kind == "free_to_keep":
-            group = 1
-        elif deal.source == "ps_store":
-            group = 2
-        else:
-            group = 3
-        return (
-            group,
-            _psplus_age(deal),
-            -(deal.discount_percent or 0),
-            deal.title.casefold(),
-            deal.key,
-        )
-
-    ordered = sorted(deals, key=rank)
-    unique: list[Deal] = []
-    seen: set[str] = set()
-    for deal in ordered:
-        if deal.key in seen:
-            continue
-        seen.add(deal.key)
-        unique.append(deal)
-    return unique
 
 
 def _counts(deals: list[Deal]) -> dict[str, int]:
@@ -83,17 +43,24 @@ def _counts(deals: list[Deal]) -> dict[str, int]:
     return counts
 
 
-def _summary(deals: list[Deal]) -> str:
-    counts = _counts(deals)
-    return "\n".join(
+def _summary(chosen: list[Deal], *, deals_enabled: bool) -> str:
+    """Counts of what this run would actually post."""
+
+    picked = _counts(chosen)
+    lines = []
+    if not deals_enabled:
+        lines.append("Paid deal alerts are off (enable_deals is false).")
+    lines.extend(
         [
-            f"Steam free to keep: {counts['steam_free']}",
-            f"Steam deals: {counts['steam_deals']}",
-            f"PlayStation Plus Essential games: {counts['psplus']}",
-            f"PlayStation Store free to keep: {counts['ps_free']}",
-            f"PlayStation Store deals: {counts['ps_store']}",
+            f"Steam free to keep: {picked['steam_free']}",
+            f"PlayStation Plus months: {picked['psplus']}",
+            f"PlayStation Store free to keep: {picked['ps_free']}",
         ]
     )
+    if deals_enabled:
+        lines.append(f"Steam notable deals: {picked['steam_deals']}")
+        lines.append(f"PlayStation Store notable deals: {picked['ps_store']}")
+    return "\n".join(lines)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -116,9 +83,14 @@ def _parser() -> argparse.ArgumentParser:
         help="Minimum percent off for paid deals. Default is 75.",
     )
     parser.add_argument(
-        "--max-posts",
+        "--max-deals",
         type=int,
-        help="Most deals to post this run. 0 means no cap.",
+        help="Most notable paid deals to post per platform this run. 0 means no cap. Default is 5.",
+    )
+    parser.add_argument(
+        "--min-price",
+        type=float,
+        help="Minimum original price in dollars for paid deals. Default is 19.99.",
     )
     parser.add_argument("--state", help="Path to the seen-state JSON file.")
     parser.add_argument("--config", help="Path to config.json.")
@@ -138,55 +110,47 @@ def run(
         None if args.config is None else Path(args.config),
         env,
         min_discount=args.min_discount,
-        max_posts=args.max_posts,
+        max_deals=args.max_deals,
+        min_price=args.min_price,
         state_path=args.state,
     )
     state_path = Path(config.state_path)
     state = load_state(state_path)
-    deals = prioritize(fetch(config, client))
-    print(_summary(deals), file=sys.stderr)
+    scanned = fetch(config, client)
+    deals = choose_alerts(scanned, config)
+    print(_summary(deals, deals_enabled=config.enable_deals), file=sys.stderr)
 
     if args.seed:
         if not deals:
             print(
-                "Warning: the sources returned no deals. Seeding an empty list "
-                "means the next deals will all look new.",
+                "Warning: nothing currently qualifies. Seeding an empty list "
+                "means the next qualifying deals will all look new.",
                 file=sys.stderr,
             )
         added = state.mark(deals, _now())
         state.seeded = True
         save_state(state_path, state)
         print(
-            f"Seeded {len(deals)} current items "
+            f"Seeded {len(deals)} current alerts "
             f"({added} new, {len(deals) - added} already recorded). "
             "Nothing was posted."
         )
         return 0
 
-    new = state.unseen(deals)
-    if config.max_posts_per_run > 0:
-        posting = new[: config.max_posts_per_run]
-        deferred = new[config.max_posts_per_run :]
-    else:
-        posting = new
-        deferred = []
+    posting = state.unseen(deals)
 
     if args.dry_run:
         print("Dry run. Nothing will be posted and the seen-state will not change.")
-        print(_summary(deals))
+        print(_summary(deals, deals_enabled=config.enable_deals))
         if not state.seeded:
             print(
                 "State has not been seeded. A real run refuses to post until you pass --seed."
             )
-        print(f"New: {len(new)}. Already seen: {len(deals) - len(new)}.")
+        print(f"New: {len(posting)}. Already seen: {len(deals) - len(posting)}.")
         if not posting:
             print("No new deals.")
             return 0
         print(f"Would post {len(posting)}.")
-        if deferred:
-            print(
-                f"Would defer {len(deferred)} because max_posts_per_run is {config.max_posts_per_run}."
-            )
         for index, deal in enumerate(posting, start=1):
             print()
             print(render_deal(deal, index))
@@ -225,10 +189,6 @@ def run(
     state.mark(posting, _now())
     save_state(state_path, state)
     print(f"Posted {len(posting)} new deals.")
-    if deferred:
-        print(
-            f"{len(deferred)} more new deals were left unseen and will be sent on a later run."
-        )
     return 0
 
 

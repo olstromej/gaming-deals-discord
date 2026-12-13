@@ -1,6 +1,9 @@
 {
+  "enable_deals": false,
   "min_discount_percent": 75,
-  "max_posts_per_run": 0,
+  "min_original_price": 19.99,
+  "max_deals_per_platform": 5,
+  "min_metacritic": 75,
   "state_path": "state/seen.json",
   "request_pause_seconds": 0.2,
   "discord": {
@@ -10,7 +13,9 @@
   "steam": {
     "country": "US",
     "language": "english",
-    "page_size": 100
+    "page_size": 100,
+    "min_review_score": "very_positive",
+    "min_review_count": 1000
   },
   "playstation": {
     "locale": "en-us",
@@ -19,6 +24,7 @@
     "feed_url": "https://blog.playstation.com/category/ps-plus/feed/",
     "page_size": 100,
     "ps5_only": true,
+    "max_bestseller_rank": 200,
     "classifications": ["FULL_GAME", "GAME_BUNDLE", "PREMIUM_EDITION"]
   }
 }

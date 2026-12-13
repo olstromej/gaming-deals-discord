@@ -1,12 +1,20 @@
 # gaming-deals-discord
 
-Posts **new** Steam and PlayStation deals to a Discord channel. A run that finds nothing new sends no message. There is no daily "nothing new" post.
+Posts **new** free games to a Discord channel. A run that finds nothing new sends no message. There is no daily "nothing new" post.
 
-The channel this is aimed at is mostly PS5 players, so PlayStation Plus Essential games and PS5 store deals are listed ahead of Steam sales. It runs on your machine or in GitHub Actions. It does not call an AI model, and every source it uses is public and keyless.
+By default it only posts:
+
+- Steam games that are temporarily free to keep
+- the monthly PlayStation Plus Essential lineup, as **one embed for the month**
+- PlayStation Store games that are temporarily free to keep, when the US deals grid shows one
+
+Paid discount alerts are off. Set `enable_deals` to `true` (or `ENABLE_DEALS=true`) to turn them on. That path posts at most a few notable sales per platform, not every 75% off game.
+
+The channel this is aimed at is mostly PS5 players. It runs on your machine or in GitHub Actions. It does not call an AI model, and every source it uses is public and keyless.
 
 ## What it posts
 
-Each item is one Discord embed:
+Each alert is one Discord embed:
 
 - title
 - platform
@@ -31,16 +39,6 @@ The search HTML does not include when the free offer ends, so these alerts omit 
 
 Free weekends are not included. They are not free to keep.
 
-### Steam, big discounts
-
-`https://api.steampowered.com/IStoreQueryService/Query/v1/` with no API key. This is the query the Steam storefront uses. The request asks for games only, US prices, and `min_discount_percent` set to your cutoff (default **75%**). Results are paged in alphabetical order (`sort=1`), which is what makes the pages repeatable. Each row includes the current price, the discount percent, and the discount end time.
-
-Do not point this query at 100% off. Steam ignores `min_discount_percent: 100` and returns the whole catalog (on the order of 200,000 rows). The bot refuses that result. Free-to-keep games come only from the search above.
-
-On 13 December 2026 the 75% query matched about 3,000 games. After you seed, only games that newly cross the cutoff are posted. A sale weekend can still be a lot of messages. Raise `min_discount_percent`, or set `max_posts_per_run`, if the channel should stay quieter. Items left past the cap stay unseen and go out on a later run, highest discount first.
-
-The header image is Steam's public header URL for that app id (`.../steam/apps/<appid>/header.jpg`).
-
 ### PlayStation Plus Essential
 
 The official PlayStation Blog category feed:
@@ -49,9 +47,11 @@ The official PlayStation Blog category feed:
 
 Only posts titled **PlayStation Plus Monthly Games** are used. Those are the Essential-tier monthly games. **Game Catalog** posts are Extra and Premium, and they are ignored.
 
-One embed is sent per game named in the title. The link is the blog post. The feed does not include PlayStation Store product URLs, so those links stay on the announcement. Platform labels (PS5, PS4) and images are taken from the article when it labels that game. The claim window is read from wording like "from Tuesday, December 1 to Monday January 4".
+Each kept month is **one embed**. The description lists every game in that month, with the platform from the article when it labels the game. The link is the blog post. The feed does not include PlayStation Store product URLs. The claim window is read from wording like "from Tuesday, December 1 to Monday January 4".
 
-The feed only carries the latest posts (about ten, which is a few months of monthly games plus catalog posts). A run every six hours will see a new announcement while it is still in the feed. An announcement that has already scrolled off will not be detected.
+Only the current month and the next month are posted. Older lineup posts still sitting in the feed are ignored, so a catch-up run does not replay the last several months.
+
+The feed only carries the latest posts (about ten). A run every six hours will see a new announcement while it is still in the feed. An announcement that has already scrolled off will not be detected.
 
 These games require PlayStation Plus Essential. They are not free for people without the subscription.
 
@@ -61,19 +61,25 @@ The public GraphQL endpoint the US store website calls, with no API key:
 
 `https://web.np.playstation.com/api/graphql/v1/op?operationName=categoryGridRetrieve`
 
-The category is the US **All Deals** grid, `3f772501-f6f8-49b7-abac-874a88ca4897` (`GMA_ALL_DEALS_(DYNAMIC)_2025`). With `x-psn-store-locale-override: en-us` it returns USD prices. On 13 December 2026 the first page matched the deals page (Madden NFL 27, Red Dead Redemption 2, Gran Turismo 7, and so on).
+The category is the US **All Deals** grid, `3f772501-f6f8-49b7-abac-874a88ca4897` (`GMA_ALL_DEALS_(DYNAMIC)_2025`). With `x-psn-store-locale-override: en-us` it returns USD prices. On 13 December 2026 the first page matched the public deals page.
 
 The persisted-query hash and the category id live in `config.json` because Sony changes them. If the query starts failing, the run stops and posts nothing.
 
-Default filters:
+With paid deals off, the bot still walks that grid and posts a product only when it is free to keep: the discount is 100%, or the sale price is free while the base price is not. The separate free-to-play category is permanently free and is not used. There is no second public feed of "claim it and keep it" PS Store giveaways. This grid is the reliable source, and it often has none.
 
-- PS5, including cross-gen PS4 and PS5 games. PS4-only deals are skipped. Set `playstation.ps5_only` to `false` to include them.
-- Full games, game bundles, and premium editions. Add-ons, costumes, and virtual currency are skipped.
-- The same discount cutoff as Steam (default 75%).
+The grid does not include when a discount ends.
 
-This grid does not include a discount end time. Those alerts omit how long the deal lasts.
+### Optional paid deals
 
-A product is treated as free to keep only when the store shows 100% off, or the discounted price is free while the base price is not. The separate free-to-play category is permanently free and is not used. There is no second public feed that reliably lists "claim it and keep it" PS Store giveaways beyond that price signal.
+Leave `enable_deals` at `false` for a channel that only wants free games. Set it to `true` to also post notable paid discounts. That mode is deliberately small:
+
+- minimum discount (default 75%)
+- minimum original price (default $19.99)
+- Steam: review summary of Very Positive or better, and at least 1,000 reviews. If a response includes a Metacritic score, 75 or higher also qualifies. The store query used here does not include Metacritic, so live Steam rows are judged on the review summary.
+- PlayStation: no review score is available on this grid. A deal has to sit in the current best-seller list (default: top 200) in addition to the price and discount gates.
+- at most `max_deals_per_platform` paid deals per run (default 5), highest score first
+
+Steam's discount query is `IStoreQueryService/Query` with no API key. Do not set the discount floor to 100 on that API. Steam ignores `min_discount_percent: 100` and returns the whole catalog. Free-to-keep games stay on the search endpoint above.
 
 Not covered, because there is no stable public source wired up for them:
 
@@ -113,7 +119,7 @@ python -m deals_bot
 
 `--dry-run` prints what would be posted and does not write state or call Discord.
 
-`--seed` records everything currently live as already seen and posts nothing. Do this once before the first real run. A real run with an unseeded state file exits without posting, so the channel does not get every current 75% off game at once.
+`--seed` records the alerts that currently qualify and posts nothing. Do this once before the first real run. A real run with an unseeded state file exits without posting.
 
 Run the commands from the repository root so `config.json` and `state/seen.json` resolve.
 
@@ -123,8 +129,14 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `min_discount_percent` | `75` | Minimum discount for paid Steam and PS Store deals. Free-to-keep games and PS Plus monthly games are always eligible. `100` means those two only; the Steam query is not asked for 100% off. |
-| `max_posts_per_run` | `0` | `0` posts every new item. A positive number posts that many (PS Plus, then free games, then the steepest PS5 deals, then Steam) and leaves the rest for the next run. |
+| `enable_deals` | `false` | Post notable paid discounts. Free games and the PS Plus month post either way. |
+| `min_discount_percent` | `75` | Minimum discount for paid deals, used only when `enable_deals` is true. |
+| `min_original_price` | `19.99` | Minimum original price in dollars for a paid deal. |
+| `max_deals_per_platform` | `5` | Most paid deals to post per platform each run. `0` means no cap. |
+| `min_metacritic` | `75` | Metacritic floor, used only when a source actually includes a score. |
+| `steam.min_review_score` | `very_positive` | Steam review summary required for a paid deal. |
+| `steam.min_review_count` | `1000` | Minimum Steam review count for a paid deal. |
+| `playstation.max_bestseller_rank` | `200` | Paid PS Store deals must be at least this high in the current best-seller list. `0` turns the rank gate off. |
 | `state_path` | `state/seen.json` | Where seen items are stored. |
 | `request_pause_seconds` | `0.2` | Pause between store pages. |
 | `discord.batch_size` | `10` | Embeds per Discord message. Discord's limit is 10. |
@@ -139,7 +151,7 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `playstation.ps5_only` | `true` | Skip PS4-only store deals. |
 | `playstation.classifications` | full game, bundle, premium edition | Product types that can alert. |
 
-Environment variables override the file: `MIN_DISCOUNT_PERCENT`, `MAX_POSTS_PER_RUN`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--max-posts`, `--state`, `--config`.
+Environment variables override the file: `ENABLE_DEALS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `MIN_STEAM_REVIEW_COUNT`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`.
 
 An item is "the same" as one already seen when the platform id, the discount, and (for Steam) the sale end timestamp match. A deeper discount, or a Steam sale with a new end time, can alert again.
 

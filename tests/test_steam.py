@@ -34,6 +34,7 @@ def test_query_url_asks_for_stable_discounted_games():
     assert payload["query"]["count"] == 100
     assert payload["query"]["filters"]["price_filters"]["min_discount_percent"] == 75
     assert payload["query"]["filters"]["type_filters"]["include_games"] is True
+    assert payload["data_request"]["include_reviews"] is True
     assert payload["context"]["country_code"] == "US"
 
 

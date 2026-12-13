@@ -106,9 +106,11 @@ class AlertSelection(list):
 
 
 def _steam_rank(deal: Deal) -> tuple:
+    """Popularity first, then rating, then discount."""
+
     return (
-        -(deal.percent_positive or 0),
         -(deal.review_count or 0),
+        -(deal.percent_positive or 0),
         -(deal.discount_percent or 0),
         deal.title.casefold(),
         deal.key,
@@ -157,7 +159,7 @@ def steam_deal_funnel(deals: list[Deal], config: Config) -> tuple[list[Deal], li
     removed = qualified - len(picked)
     cap = config.steam_max_deals if config.steam_max_deals > 0 else qualified
     notes.append(
-        f"  {len(picked):5d}  selected, ranked by rating, review count, then discount "
+        f"  {len(picked):5d}  selected, ranked by review count, then rating, then discount "
         f"(cap {cap}, {removed} left out)"
     )
     return picked, notes
@@ -181,9 +183,16 @@ def choose_alerts(deals: list[Deal], config: Config) -> AlertSelection:
             for deal in deals
             if deal.kind == "deal" and deal.source == "ps_store" and is_notable(deal, config)
         ]
-        pool.sort(key=lambda deal: (-deal.score, deal.title.casefold(), deal.key))
-        if config.max_deals_per_platform > 0:
-            pool = pool[: config.max_deals_per_platform]
+        pool.sort(
+            key=lambda deal: (
+                deal.popularity if deal.popularity is not None else 10**9,
+                -(deal.discount_percent or 0),
+                deal.title.casefold(),
+                deal.key,
+            )
+        )
+        if config.ps_max_deals > 0:
+            pool = pool[: config.ps_max_deals]
         picked.extend(pool)
     else:
         notes = ["Paid Steam deal alerts are off (enable_deals is false)."]
@@ -202,9 +211,15 @@ def _order(deals: list[Deal]) -> list[Deal]:
             group = 3
         if deal.source == "steam" and deal.kind == "deal":
             secondary = (
-                -(deal.percent_positive or 0),
                 -(deal.review_count or 0),
+                -(deal.percent_positive or 0),
                 -(deal.discount_percent or 0),
+            )
+        elif deal.source == "ps_store" and deal.kind == "deal":
+            secondary = (
+                deal.popularity if deal.popularity is not None else 10**9,
+                -(deal.discount_percent or 0),
+                0,
             )
         else:
             secondary = (-deal.score, 0, 0)

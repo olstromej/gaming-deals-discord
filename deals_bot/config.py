@@ -25,7 +25,9 @@ class Config:
     steam_min_discount_percent: int = 50
     steam_min_original_price_cents: int = 1000
     steam_min_percent_positive: int = 80
-    steam_max_deals: int = 10
+    steam_max_deals: int = 5
+    ps_max_deals: int = 3
+    deals_interval_hours: float = 24.0
     min_metacritic: int = 75
     ps_max_bestseller_rank: int = 200
     state_path: str = "state/seen.json"
@@ -186,13 +188,25 @@ def load_config(
     if steam_positive < 0 or steam_positive > 100:
         raise DealsError("steam.min_percent_positive must be from 0 to 100")
 
-    steam_cap = _require_int(steam.get("max_deals", 10), "steam.max_deals")
+    steam_cap = _require_int(steam.get("max_deals", 5), "steam.max_deals")
     if env.get("STEAM_MAX_DEALS"):
         steam_cap = _require_int(env["STEAM_MAX_DEALS"], "STEAM_MAX_DEALS")
     if max_deals is not None:
         steam_cap = max_deals
     if steam_cap < 0:
         raise DealsError("steam.max_deals cannot be negative")
+
+    ps_cap = _require_int(playstation.get("max_deals", 3), "playstation.max_deals")
+    if env.get("PS_MAX_DEALS"):
+        ps_cap = _require_int(env["PS_MAX_DEALS"], "PS_MAX_DEALS")
+    if ps_cap < 0:
+        raise DealsError("playstation.max_deals cannot be negative")
+
+    interval = _require_float(data.get("deals_interval_hours", 24), "deals_interval_hours")
+    if env.get("DEALS_INTERVAL_HOURS"):
+        interval = _require_float(env["DEALS_INTERVAL_HOURS"], "DEALS_INTERVAL_HOURS")
+    if interval <= 0:
+        raise DealsError("deals_interval_hours must be greater than 0")
 
     metacritic = _require_int(data.get("min_metacritic", 75), "min_metacritic")
     if env.get("MIN_METACRITIC"):
@@ -255,6 +269,8 @@ def load_config(
         steam_min_original_price_cents=steam_price,
         steam_min_percent_positive=steam_positive,
         steam_max_deals=steam_cap,
+        ps_max_deals=ps_cap,
+        deals_interval_hours=interval,
         min_metacritic=metacritic,
         ps_max_bestseller_rank=bestseller_rank,
         state_path=state,

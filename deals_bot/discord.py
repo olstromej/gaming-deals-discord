@@ -32,6 +32,18 @@ def _destination(env: dict[str, str]) -> tuple[str, dict[str, str]]:
     )
 
 
+def post_payload(
+    client: HttpClient,
+    payload: dict,
+    *,
+    env: dict[str, str] | None = None,
+) -> None:
+    """Send one already-built Discord message."""
+
+    url, headers = _destination(env if env is not None else os.environ)
+    client.post_json(url, payload, headers=headers)
+
+
 def deliver(
     client: HttpClient,
     deals: list[Deal],

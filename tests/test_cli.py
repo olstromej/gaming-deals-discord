@@ -138,7 +138,7 @@ def test_seeded_run_posts_only_new_keys_and_a_deeper_discount_is_new(tmp_path):
     assert len(client.payloads) == 1
     assert client.payloads[0]["allowed_mentions"] == {"parse": []}
     digest = client.payloads[0]["embeds"][0]
-    assert digest["title"] == "Steam deals (1)"
+    assert digest["title"] == "Deal roundup"
     assert "Sale" in digest["description"]
     assert "90% off" in digest["description"]
     assert "secret" not in json.dumps(client.payloads)

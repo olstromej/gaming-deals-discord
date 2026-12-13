@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 from deals_bot.errors import DealsError
@@ -12,6 +13,7 @@ from deals_bot.models import Deal
 class State:
     seeded: bool
     seen: dict[str, dict[str, str]]
+    last_deals_post: datetime | None = None
 
     def unseen(self, deals: list[Deal]) -> list[Deal]:
         return [deal for deal in deals if deal.key not in self.seen]
@@ -28,6 +30,27 @@ class State:
             }
             added += 1
         return added
+
+
+def _parse_time(value: object) -> datetime | None:
+    if not value:
+        return None
+    text = str(value).replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def _format_time(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def load_state(path: Path) -> State:
@@ -51,7 +74,11 @@ def load_state(path: Path) -> State:
             "source": str(value.get("source") or ""),
             "seen_at": str(value.get("seen_at") or ""),
         }
-    return State(seeded=bool(data.get("seeded", False)), seen=seen)
+    return State(
+        seeded=bool(data.get("seeded", False)),
+        seen=seen,
+        last_deals_post=_parse_time(data.get("last_deals_post")),
+    )
 
 
 def save_state(path: Path, state: State) -> None:
@@ -59,6 +86,7 @@ def save_state(path: Path, state: State) -> None:
     payload = {
         "version": 1,
         "seeded": state.seeded,
+        "last_deals_post": _format_time(state.last_deals_post),
         "seen": {key: state.seen[key] for key in sorted(state.seen)},
     }
     text = json.dumps(payload, indent=2) + "\n"

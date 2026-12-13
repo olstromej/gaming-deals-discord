@@ -67,10 +67,6 @@ def embed_for(deal: Deal) -> dict:
     return embed
 
 
-def _is_steam_deal(deal: Deal) -> bool:
-    return deal.kind == "deal" and deal.source == "steam"
-
-
 def steam_digest_lines(deals: list[Deal]) -> list[str]:
     """One compact line per Steam deal, ranked already."""
 
@@ -91,27 +87,57 @@ def steam_digest_lines(deals: list[Deal]) -> list[str]:
     return lines
 
 
-def steam_digest_embed(deals: list[Deal]) -> dict:
-    """One embed for the whole Steam deals list."""
+def _roundup_lines(deals: list[Deal]) -> list[str]:
+    steam = [deal for deal in deals if deal.source == "steam"]
+    playstation = [deal for deal in deals if deal.source == "ps_store"]
+    lines: list[str] = []
+    if steam:
+        lines.append("Steam")
+        lines.extend(steam_digest_lines(steam))
+    if playstation:
+        if lines:
+            lines.append("")
+        lines.append("PlayStation Store")
+        for index, deal in enumerate(playstation, start=1):
+            line = f"{index}. {deal.title} — {deal.price_line}"
+            if deal.popularity is not None:
+                line += f" — best-seller rank {deal.popularity}"
+            lines.append(line)
+            if deal.ends_text:
+                lines.append(f"   ends {deal.ends_text}")
+            lines.append(f"   {deal.url}")
+    return lines
+
+
+def roundup_embed(deals: list[Deal]) -> dict:
+    """One embed for the paid Steam and PlayStation deals."""
 
     return {
-        "title": f"Steam deals ({len(deals)})"[:256],
+        "title": "Deal roundup",
         "url": "https://store.steampowered.com/search/?specials=1",
-        "description": "\n".join(steam_digest_lines(deals))[:4096],
+        "description": "\n".join(_roundup_lines(deals))[:4096],
         "color": 0x66C0F4,
-        "footer": {"text": "Steam · US"},
+        "footer": {"text": "Paid deals"},
     }
 
 
+def render_roundup(deals: list[Deal]) -> str:
+    return "[Deal roundup]\n" + "\n".join(_roundup_lines(deals))
+
+
 def render_steam_digest(deals: list[Deal]) -> str:
-    return "[Steam deals]\n" + "\n".join(steam_digest_lines(deals))
+    return render_roundup(deals)
+
+
+def _is_paid_deal(deal: Deal) -> bool:
+    return deal.kind == "deal"
 
 
 def message_payloads(deals: list[Deal], batch_size: int) -> list[dict]:
-    """Free games stay one embed each. Steam deals share one embed."""
+    """Free games stay one embed each. Paid deals share one roundup embed."""
 
-    others = [deal for deal in deals if not _is_steam_deal(deal)]
-    steam = [deal for deal in deals if _is_steam_deal(deal)]
+    others = [deal for deal in deals if not _is_paid_deal(deal)]
+    paid = [deal for deal in deals if _is_paid_deal(deal)]
     size = max(1, min(10, batch_size))
     embeds = [embed_for(deal) for deal in others]
     payloads = []
@@ -122,10 +148,10 @@ def message_payloads(deals: list[Deal], batch_size: int) -> list[dict]:
                 "allowed_mentions": dict(ALLOWED_MENTIONS),
             }
         )
-    if steam:
+    if paid:
         payloads.append(
             {
-                "embeds": [steam_digest_embed(steam)],
+                "embeds": [roundup_embed(paid)],
                 "allowed_mentions": dict(ALLOWED_MENTIONS),
             }
         )

@@ -1,0 +1,363 @@
+"""Steam free-to-keep games and steep discounts from public store endpoints."""
+
+import json
+import re
+import sys
+import urllib.parse
+from datetime import datetime, timezone
+from html import unescape
+
+from deals_bot.config import Config
+from deals_bot.errors import DealsError
+from deals_bot.filtering import passes_discount
+from deals_bot.http_client import HttpClient
+from deals_bot.models import Deal
+
+_ANCHOR = re.compile(
+    r'<a\s+href="(https://store\.steampowered\.com/(app|sub|bundle)/(\d+)[^"]*)"'
+    r"(?P<attrs>.*?)>(?P<body>.*?)</a>",
+    re.DOTALL,
+)
+_TITLE = re.compile(r'<span class="title">(.*?)</span>', re.DOTALL)
+_IMAGE = re.compile(r'<img[^>]+src="([^"]+)"', re.DOTALL)
+_ORIGINAL = re.compile(r'class="discount_original_price">([^<]+)')
+_DISCOUNT = re.compile(r'data-discount="(\d+)"')
+_FINAL_CENTS = re.compile(r'data-price-final="(\d+)"')
+
+
+def clean_title(value: str) -> str:
+    text = unescape(value or "")
+    text = text.replace("\xa0", " ")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def steam_free_url(config: Config, start: int) -> str:
+    """Games that are on special and currently cost nothing.
+
+    category1=998 is the store's Games category, so DLC and packs are left
+    out. specials=1 leaves out games that are permanently free to play.
+    """
+
+    params = {
+        "query": "",
+        "start": str(start),
+        "count": "50",
+        "maxprice": "free",
+        "specials": "1",
+        "infinite": "1",
+        "cc": config.steam_country,
+        "l": config.steam_language,
+        "category1": "998",
+        "hidef2p": "1",
+    }
+    return "https://store.steampowered.com/search/results/?" + urllib.parse.urlencode(params)
+
+
+def steam_query_url(config: Config, start: int) -> str:
+    """The store's own query API. sort=1 keeps alphabetical paging stable."""
+
+    payload = {
+        "query": {
+            "start": start,
+            "count": config.steam_page_size,
+            "sort": 1,
+            "filters": {
+                "type_filters": {"include_games": True},
+                "price_filters": {"min_discount_percent": config.min_discount_percent},
+            },
+        },
+        "context": {
+            "language": config.steam_language,
+            "country_code": config.steam_country,
+            "steam_realm": 1,
+        },
+        "data_request": {
+            "include_basic_info": True,
+            "include_all_purchase_options": True,
+        },
+    }
+    encoded = urllib.parse.quote(json.dumps(payload, separators=(",", ":")))
+    return "https://api.steampowered.com/IStoreQueryService/Query/v1/?input_json=" + encoded
+
+
+def _as_int(value: object) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        return None
+
+
+def _header_image(appid: str) -> str:
+    return (
+        "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/"
+        f"{appid}/header.jpg"
+    )
+
+
+def parse_search_html(html: str) -> list[Deal]:
+    """Parse the infinite-scroll search HTML for 100% off apps."""
+
+    deals: list[Deal] = []
+    for match in _ANCHOR.finditer(html or ""):
+        kind = match.group(2)
+        appid = match.group(3)
+        body = match.group("body")
+        if kind != "app":
+            continue
+        discount = _DISCOUNT.search(body)
+        final = _FINAL_CENTS.search(body)
+        if discount is None or final is None:
+            continue
+        if int(discount.group(1)) < 100 or int(final.group(1)) != 0:
+            continue
+        title_match = _TITLE.search(body)
+        title = clean_title(title_match.group(1) if title_match else "")
+        if not title:
+            continue
+        original_match = _ORIGINAL.search(body)
+        original = clean_title(original_match.group(1)) if original_match else None
+        image_match = _IMAGE.search(body)
+        image = image_match.group(1) if image_match else _header_image(appid)
+        if image.startswith("//"):
+            image = "https:" + image
+        deals.append(
+            Deal(
+                key=f"steam:{appid}:100:0",
+                external_id=appid,
+                title=title,
+                platform="Steam",
+                source="steam",
+                kind="free_to_keep",
+                price="Free",
+                original_price=original,
+                discount_percent=100,
+                ends_at=None,
+                ends_label=None,
+                url=f"https://store.steampowered.com/app/{appid}",
+                image_url=image,
+                blurb="Temporarily free to keep on Steam.",
+            )
+        )
+    return deals
+
+
+def parse_store_items(payload: object) -> list[Deal]:
+    """Parse an IStoreQueryService response into deals. Does not apply the cutoff."""
+
+    if not isinstance(payload, dict):
+        raise DealsError("Steam query response was not a JSON object")
+    response = payload.get("response") if "response" in payload else payload
+    if not isinstance(response, dict):
+        raise DealsError("Steam query response was missing its response object")
+    items = response.get("store_items")
+    if items is None and "name" in response:
+        items = [response]
+    if not isinstance(items, list):
+        raise DealsError("Steam query response was missing store_items")
+
+    deals: list[Deal] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if item.get("success") not in (1, True, None):
+            continue
+        if item.get("visible") is False:
+            continue
+        appid = _as_int(item.get("appid"))
+        if appid is None:
+            appid = _as_int(item.get("id"))
+        title = clean_title(str(item.get("name") or ""))
+        option = item.get("best_purchase_option") or {}
+        if appid is None or not title or not isinstance(option, dict):
+            continue
+        percent = _as_int(option.get("discount_pct"))
+        final_cents = _as_int(option.get("final_price_in_cents"))
+        original_cents = _as_int(option.get("original_price_in_cents"))
+        free = (
+            final_cents == 0
+            and original_cents is not None
+            and original_cents > 0
+            and (percent is None or percent >= 100)
+        )
+        if free:
+            kind = "free_to_keep"
+            percent = 100
+        elif percent is None or percent <= 0:
+            continue
+        else:
+            kind = "deal"
+        end_stamps = []
+        for discount in option.get("active_discounts") or []:
+            if not isinstance(discount, dict):
+                continue
+            stamp = _as_int(discount.get("discount_end_date"))
+            if stamp and stamp > 0:
+                end_stamps.append(stamp)
+        end_stamp = min(end_stamps) if end_stamps else 0
+        ends_at = datetime.fromtimestamp(end_stamp, timezone.utc) if end_stamp else None
+        final_price = option.get("formatted_final_price") or None
+        original_price = option.get("formatted_original_price") or None
+        if kind == "free_to_keep":
+            final_price = "Free"
+        elif not final_price and final_cents is not None:
+            final_price = f"${final_cents / 100:.2f}"
+        if not original_price and original_cents is not None:
+            original_price = f"${original_cents / 100:.2f}"
+        app = str(appid)
+        deals.append(
+            Deal(
+                key=f"steam:{app}:{percent}:{end_stamp}",
+                external_id=app,
+                title=title,
+                platform="Steam",
+                source="steam",
+                kind=kind,
+                price=str(final_price or ""),
+                original_price=str(original_price) if original_price else None,
+                discount_percent=percent,
+                ends_at=ends_at,
+                ends_label=None,
+                url=f"https://store.steampowered.com/app/{app}",
+                image_url=_header_image(app),
+                blurb=(
+                    "Temporarily free to keep on Steam."
+                    if kind == "free_to_keep"
+                    else "Steam deal."
+                ),
+            )
+        )
+    return deals
+
+
+def _query_page(payload: object) -> tuple[int, list[str], list[Deal]]:
+    if not isinstance(payload, dict):
+        raise DealsError("Steam query response was not a JSON object")
+    response = payload.get("response")
+    if not isinstance(response, dict):
+        raise DealsError("Steam query response was missing its response object")
+    metadata = response.get("metadata") or {}
+    if not isinstance(metadata, dict):
+        raise DealsError("Steam query metadata was missing")
+    total = _as_int(metadata.get("total_matching_records"))
+    if total is None:
+        raise DealsError("Steam query did not say how many games matched")
+    raw_items = response.get("store_items") or []
+    if not isinstance(raw_items, list):
+        raise DealsError("Steam query response was missing store_items")
+    appids: list[str] = []
+    for item in raw_items:
+        if not isinstance(item, dict):
+            continue
+        appid = _as_int(item.get("appid"))
+        if appid is None:
+            appid = _as_int(item.get("id"))
+        if appid is not None:
+            appids.append(str(appid))
+    return total, appids, parse_store_items(payload)
+
+
+def fetch_steam_free(client: HttpClient, config: Config) -> list[Deal]:
+    print("Fetching Steam free-to-keep games...", file=sys.stderr)
+    deals: list[Deal] = []
+    seen: set[str] = set()
+    start = 0
+    total: int | None = None
+    pages = 0
+    while total is None or start < total:
+        pages += 1
+        if pages > 10:
+            raise DealsError("Steam free-game search exceeded 10 pages")
+        payload = client.get_json(steam_free_url(config, start))
+        if not isinstance(payload, dict) or not payload.get("success"):
+            raise DealsError("Steam free-game search did not succeed")
+        total = _as_int(payload.get("total_count"))
+        if total is None:
+            raise DealsError("Steam free-game search did not include total_count")
+        found = parse_search_html(str(payload.get("results_html") or ""))
+        fresh = [deal for deal in found if deal.external_id not in seen]
+        if total > 0 and not fresh:
+            break
+        for deal in fresh:
+            seen.add(deal.external_id)
+            deals.append(deal)
+        start += 50
+        if start < total:
+            client.pause(config.request_pause_seconds)
+    print(f"Steam free-to-keep games: {len(deals)}", file=sys.stderr)
+    return deals
+
+
+def fetch_steam_deals(client: HttpClient, config: Config) -> list[Deal]:
+    """Page the store query. A 100% minimum is not sent: Steam ignores it."""
+
+    if config.min_discount_percent >= 100:
+        print(
+            "Skipping the Steam discount query because a 100% minimum makes "
+            "that API return the whole catalog. Free-to-keep games still come "
+            "from store search.",
+            file=sys.stderr,
+        )
+        return []
+    print(
+        f"Fetching Steam deals at {config.min_discount_percent}% off or more...",
+        file=sys.stderr,
+    )
+    deals: list[Deal] = []
+    kept_ids: set[str] = set()
+    paging_seen: set[str] = set()
+    start = 0
+    total: int | None = None
+    pages = 0
+    while total is None or start < total:
+        pages += 1
+        if pages > 50:
+            raise DealsError("Steam deal paging stopped after 50 pages")
+        total, appids, parsed = _query_page(client.get_json(steam_query_url(config, start)))
+        if total > 20000:
+            raise DealsError(
+                f"Steam returned {total} rows for a {config.min_discount_percent}% "
+                "discount query, which is too large to be a real sale filter. "
+                "Refusing to scan."
+            )
+        fresh_ids = [appid for appid in appids if appid not in paging_seen]
+        if appids and not fresh_ids:
+            raise DealsError("Steam deal paging repeated a page; refusing to continue")
+        paging_seen.update(appids)
+        for deal in parsed:
+            if deal.external_id in kept_ids:
+                continue
+            if not passes_discount(deal, config.min_discount_percent):
+                continue
+            kept_ids.add(deal.external_id)
+            deals.append(deal)
+        start += len(appids) if appids else config.steam_page_size
+        if not appids:
+            break
+        if start < total:
+            client.pause(config.request_pause_seconds)
+    print(f"Steam deals at {config.min_discount_percent}% or more: {len(deals)}", file=sys.stderr)
+    return deals
+
+
+def fetch_steam(client: HttpClient, config: Config) -> list[Deal]:
+    """Free-to-keep games win when the same app is also listed as a discount.
+
+    If the discount query also knows that app is free and has an end time,
+    that record replaces the search hit so the alert can say when it ends.
+    """
+
+    free = {deal.external_id: deal for deal in fetch_steam_free(client, config)}
+    for deal in fetch_steam_deals(client, config):
+        existing = free.get(deal.external_id)
+        if existing is None:
+            free[deal.external_id] = deal
+        elif deal.kind == "free_to_keep" and deal.ends_at and existing.ends_at is None:
+            free[deal.external_id] = deal
+    return list(free.values())

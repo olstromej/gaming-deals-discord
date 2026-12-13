@@ -1,0 +1,2 @@
+# Runtime dependencies: none. The bot uses the Python 3.11+ standard library.
+# Install requirements-dev.txt to run the tests.

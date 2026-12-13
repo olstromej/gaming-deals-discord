@@ -73,13 +73,13 @@ The grid does not include when a discount ends.
 
 Leave `enable_deals` at `false` for a channel that only wants free games. Set it to `true`, or set `ENABLE_DEALS=true`, to add one deals roundup per day, separate from the free-game alerts. Free games still post on every run. The roundup lists at most 5 Steam base games and 3 PlayStation Store deals. A Steam game is included only when all of these hold:
 
-- 50% off or more (`steam.min_discount_percent`)
+- 40% off or more (`steam.min_discount_percent`)
 - regular price at least $10 (`steam.min_original_price`), so a game whose everyday price is under $10 is skipped
 - Very Positive or better (`steam.min_review_score`) and at least 80% positive reviews (`steam.min_percent_positive`)
 - at least 1,000 reviews (`steam.min_review_count`)
 - a base game. DLC, soundtracks, software, and bundles are excluded
 
-Steam games are ranked by review count, then review rating, then discount, so a well-known game leads a niche one with a slightly higher rating. PlayStation Store deals are ranked by current best-seller rank, then discount. Each Steam game is remembered by its app id and sale end time, so the same sale is not posted again. A later sale, with a new end time, can post. The end time is shown when Steam provides it.
+Steam games are ranked by their position on the current global top-seller chart (`steam.topseller_rows`, default 200), then review count, then discount. A new release that is selling now can lead an older game with more lifetime reviews. PlayStation Store deals are ranked by current best-seller rank, then discount. Each Steam game is remembered by its app id and sale end time, so the same sale is not posted again. A later sale, with a new end time, can post. The end time is shown when Steam provides it.
 
 The roundup is sent at most once per `deals_interval_hours` (default 24). The last post time is stored in `state/seen.json`. A run before that interval elapses skips deals and still posts free games. `--dry-run` reports whether the roundup would post or the Eastern Time it is skipped until, and it does not write state. `--dry-run --force-deals` previews the roundup even when it would be skipped.
 
@@ -140,7 +140,8 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `min_original_price` | `19.99` | Minimum original price in dollars for a paid deal. |
 | `max_deals_per_platform` | `5` | Most paid deals to post per platform each run. `0` means no cap. |
 | `min_metacritic` | `75` | Metacritic floor, used only when a source actually includes a score. |
-| `steam.min_discount_percent` | `50` | Minimum Steam discount when deals are on. |
+| `steam.min_discount_percent` | `40` | Minimum Steam discount when deals are on. |
+| `steam.topseller_rows` | `200` | How many global top-seller rows are read for the Steam rank. |
 | `steam.min_original_price` | `10` | Skip Steam deals whose regular price is under this many dollars. |
 | `steam.min_review_score` | `very_positive` | Steam review summary required for a paid deal. |
 | `steam.min_percent_positive` | `80` | Minimum share of positive Steam reviews. |
@@ -163,7 +164,7 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `playstation.ps5_only` | `true` | Skip PS4-only store deals. |
 | `playstation.classifications` | full game, bundle, premium edition | Product types that can alert. |
 
-Environment variables override the file: `ENABLE_DEALS`, `DEALS_INTERVAL_HOURS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `STEAM_MIN_DISCOUNT_PERCENT`, `STEAM_MIN_ORIGINAL_PRICE`, `STEAM_MIN_PERCENT_POSITIVE`, `STEAM_MIN_REVIEW_COUNT`, `STEAM_MAX_DEALS`, `PS_MAX_DEALS`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`. `--dry-run --force-deals` previews a deals roundup that the interval would skip.
+Environment variables override the file: `ENABLE_DEALS`, `DEALS_INTERVAL_HOURS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `STEAM_MIN_DISCOUNT_PERCENT`, `STEAM_MIN_ORIGINAL_PRICE`, `STEAM_MIN_PERCENT_POSITIVE`, `STEAM_MIN_REVIEW_COUNT`, `STEAM_MAX_DEALS`, `STEAM_TOPSELLER_ROWS`, `PS_MAX_DEALS`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`. `--dry-run --force-deals` previews a deals roundup that the interval would skip.
 
 An item is "the same" as one already seen when the platform id, the discount, and (for Steam) the sale end timestamp match. A deeper discount, or a Steam sale with a new end time, can alert again.
 

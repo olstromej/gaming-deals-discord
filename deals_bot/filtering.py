@@ -106,11 +106,11 @@ class AlertSelection(list):
 
 
 def _steam_rank(deal: Deal) -> tuple:
-    """Popularity first, then rating, then discount."""
+    """Current top-seller position first, then review count, then discount."""
 
     return (
+        deal.popularity if deal.popularity is not None else 10**9,
         -(deal.review_count or 0),
-        -(deal.percent_positive or 0),
         -(deal.discount_percent or 0),
         deal.title.casefold(),
         deal.key,
@@ -123,7 +123,7 @@ def steam_deal_funnel(deals: list[Deal], config: Config) -> tuple[list[Deal], li
     current = [deal for deal in deals if deal.kind == "deal" and deal.source == "steam"]
     notes = [f"Steam deal filter ({_dollars(config.steam_min_original_price_cents)} minimum, {config.steam_min_discount_percent}%+):"]
     notes.append("  query asks for base games only, so DLC, soundtracks, software, and bundles are not in the rows below")
-    notes.append(f"  {len(current):5d}  rows at {config.steam_min_discount_percent}% off or more")
+    notes.append(f"  {len(current):5d}  global top-seller rows scanned")
 
     def cut(label: str, predicate) -> None:
         nonlocal current
@@ -159,7 +159,7 @@ def steam_deal_funnel(deals: list[Deal], config: Config) -> tuple[list[Deal], li
     removed = qualified - len(picked)
     cap = config.steam_max_deals if config.steam_max_deals > 0 else qualified
     notes.append(
-        f"  {len(picked):5d}  selected, ranked by review count, then rating, then discount "
+        f"  {len(picked):5d}  selected, ranked by Steam top-seller position, then review count, then discount "
         f"(cap {cap}, {removed} left out)"
     )
     return picked, notes
@@ -211,8 +211,8 @@ def _order(deals: list[Deal]) -> list[Deal]:
             group = 3
         if deal.source == "steam" and deal.kind == "deal":
             secondary = (
+                deal.popularity if deal.popularity is not None else 10**9,
                 -(deal.review_count or 0),
-                -(deal.percent_positive or 0),
                 -(deal.discount_percent or 0),
             )
         elif deal.source == "ps_store" and deal.kind == "deal":

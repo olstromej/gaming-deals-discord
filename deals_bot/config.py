@@ -22,7 +22,8 @@ class Config:
     max_deals_per_platform: int = 5
     min_steam_review_score: int = 8
     min_steam_review_count: int = 1000
-    steam_min_discount_percent: int = 50
+    steam_min_discount_percent: int = 40
+    steam_topseller_rows: int = 200
     steam_min_original_price_cents: int = 1000
     steam_min_percent_positive: int = 80
     steam_max_deals: int = 5
@@ -168,7 +169,7 @@ def load_config(
     if review_count < 0:
         raise DealsError("steam.min_review_count cannot be negative")
 
-    steam_discount = _require_int(steam.get("min_discount_percent", 50), "steam.min_discount_percent")
+    steam_discount = _require_int(steam.get("min_discount_percent", 40), "steam.min_discount_percent")
     if env.get("STEAM_MIN_DISCOUNT_PERCENT"):
         steam_discount = _require_int(env["STEAM_MIN_DISCOUNT_PERCENT"], "STEAM_MIN_DISCOUNT_PERCENT")
     if min_discount is not None:
@@ -195,6 +196,12 @@ def load_config(
         steam_cap = max_deals
     if steam_cap < 0:
         raise DealsError("steam.max_deals cannot be negative")
+
+    topseller_rows = _require_int(steam.get("topseller_rows", 200), "steam.topseller_rows")
+    if env.get("STEAM_TOPSELLER_ROWS"):
+        topseller_rows = _require_int(env["STEAM_TOPSELLER_ROWS"], "STEAM_TOPSELLER_ROWS")
+    if topseller_rows < 1 or topseller_rows > 1000:
+        raise DealsError("steam.topseller_rows must be from 1 to 1000")
 
     ps_cap = _require_int(playstation.get("max_deals", 3), "playstation.max_deals")
     if env.get("PS_MAX_DEALS"):
@@ -266,6 +273,7 @@ def load_config(
         min_steam_review_score=review_floor,
         min_steam_review_count=review_count,
         steam_min_discount_percent=steam_discount,
+        steam_topseller_rows=topseller_rows,
         steam_min_original_price_cents=steam_price,
         steam_min_percent_positive=steam_positive,
         steam_max_deals=steam_cap,

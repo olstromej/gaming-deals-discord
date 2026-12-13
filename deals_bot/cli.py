@@ -15,6 +15,7 @@ from deals_bot.format import message_payloads, render_deal, render_roundup
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
 from deals_bot.schedule import deals_due, format_eastern
+from deals_bot.sources.steam import enrich_steam_sale_ends
 from deals_bot.state import load_state, save_state
 
 
@@ -126,6 +127,8 @@ def run(
     state = load_state(state_path)
     scanned = fetch(config, client)
     deals = choose_alerts(scanned, config)
+    if config.enable_deals:
+        deals = enrich_steam_sale_ends(client, deals, config)
     print(_summary(deals, deals_enabled=config.enable_deals), file=sys.stderr)
 
     if args.seed:

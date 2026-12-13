@@ -73,6 +73,8 @@ def steam_digest_lines(deals: list[Deal]) -> list[str]:
     lines = []
     for index, deal in enumerate(deals, start=1):
         parts = [f"{index}. {deal.title}", deal.price_line]
+        if deal.popularity is not None:
+            parts.append(f"Steam top-seller #{deal.popularity}")
         if deal.review_label:
             quality = deal.review_label
             if deal.percent_positive is not None:

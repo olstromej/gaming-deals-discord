@@ -7,10 +7,12 @@ import urllib.parse
 from datetime import datetime, timezone
 from html import unescape
 
+from dataclasses import replace
+
 from deals_bot.config import Config
 from deals_bot.errors import DealsError
-from deals_bot.filtering import passes_discount, steam_notable_score
-from deals_bot.prices import price_to_cents
+from deals_bot.filtering import AlertSelection, steam_notable_score
+from deals_bot.prices import REVIEW_SCORES, price_to_cents
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
 
@@ -24,6 +26,14 @@ _IMAGE = re.compile(r'<img[^>]+src="([^"]+)"', re.DOTALL)
 _ORIGINAL = re.compile(r'class="discount_original_price">([^<]+)')
 _DISCOUNT = re.compile(r'data-discount="(\d+)"')
 _FINAL_CENTS = re.compile(r'data-price-final="(\d+)"')
+_FINAL_PRICE = re.compile(r'class="discount_final_price">([^<]+)')
+_REVIEW_LINE = re.compile(
+    r"(Overwhelmingly Positive|Very Positive|Positive|Mostly Positive|Mixed|"
+    r"Mostly Negative|Negative|Very Negative|Overwhelmingly Negative)"
+    r"(?:&lt;br&gt;|<br>)+"
+    r"(\d+)% of the ([\d,]+) user reviews",
+    re.IGNORECASE,
+)
 
 
 def clean_title(value: str) -> str:
@@ -50,6 +60,22 @@ def steam_free_url(config: Config, start: int) -> str:
         "l": config.steam_language,
         "category1": "998",
         "hidef2p": "1",
+    }
+    return "https://store.steampowered.com/search/results/?" + urllib.parse.urlencode(params)
+
+
+def steam_topseller_url(config: Config, start: int, count: int) -> str:
+    """Global top sellers, in chart order. category1=998 keeps the list to games."""
+
+    params = {
+        "query": "",
+        "start": str(start),
+        "count": str(count),
+        "filter": "globaltopsellers",
+        "infinite": "1",
+        "cc": config.steam_country,
+        "l": config.steam_language,
+        "category1": "998",
     }
     return "https://store.steampowered.com/search/results/?" + urllib.parse.urlencode(params)
 
@@ -142,6 +168,74 @@ def _header_image(appid: str) -> str:
         "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/"
         f"{appid}/header.jpg"
     )
+
+
+def _reviews_from_search(body: str) -> tuple[int | None, int | None, str | None, int | None]:
+    match = _REVIEW_LINE.search(body or "")
+    if not match:
+        return None, None, None, None
+    label = match.group(1)
+    percent = int(match.group(2))
+    count = int(match.group(3).replace(",", ""))
+    score = REVIEW_SCORES.get(label.casefold())
+    pretty = " ".join(word.capitalize() for word in label.split())
+    return count, score, pretty, percent
+
+
+def parse_topseller_html(html: str, start_rank: int) -> list[Deal]:
+    """Turn one page of global top sellers into deals, keeping chart position."""
+
+    deals: list[Deal] = []
+    rank = start_rank
+    for match in _ANCHOR.finditer(html or ""):
+        kind = match.group(2)
+        appid = match.group(3)
+        body = match.group("body")
+        title_match = _TITLE.search(body)
+        title = clean_title(title_match.group(1) if title_match else "")
+        this_rank = rank
+        rank += 1
+        if not title:
+            continue
+        discount_match = _DISCOUNT.search(body)
+        percent = int(discount_match.group(1)) if discount_match else 0
+        original_match = _ORIGINAL.search(body)
+        original = clean_title(original_match.group(1)) if original_match else None
+        final_match = _FINAL_PRICE.search(body)
+        final = clean_title(final_match.group(1)) if final_match else None
+        if not original:
+            original = final
+        review_count, review_score, review_label, percent_positive = _reviews_from_search(body)
+        image_match = _IMAGE.search(body)
+        image = image_match.group(1) if image_match else _header_image(appid)
+        if image.startswith("//"):
+            image = "https:" + image
+        deals.append(
+            Deal(
+                key=f"steam-deal:{appid}:open:{percent}",
+                external_id=appid,
+                title=title,
+                platform="Steam",
+                source="steam",
+                kind="deal",
+                price=final or "",
+                original_price=original,
+                discount_percent=percent,
+                ends_at=None,
+                ends_label=None,
+                url=f"https://store.steampowered.com/app/{appid}",
+                image_url=image,
+                blurb="Steam deal.",
+                original_price_cents=price_to_cents(original),
+                review_count=review_count,
+                review_score=review_score,
+                review_label=review_label,
+                percent_positive=percent_positive,
+                base_game=kind == "app",
+                popularity=this_rank,
+            )
+        )
+    return deals
 
 
 def parse_search_html(html: str) -> list[Deal]:
@@ -365,58 +459,98 @@ def fetch_steam_free(client: HttpClient, config: Config) -> list[Deal]:
 
 
 def fetch_steam_deals(client: HttpClient, config: Config) -> list[Deal]:
-    """Page the store query. A 100% minimum is not sent: Steam ignores it."""
+    """Read the global top-seller chart and keep each row's position as its rank."""
 
-    if config.steam_min_discount_percent >= 100:
-        print(
-            "Skipping the Steam discount query because a 100% minimum makes "
-            "that API return the whole catalog. Free-to-keep games still come "
-            "from store search.",
-            file=sys.stderr,
-        )
-        return []
     print(
-        f"Fetching Steam base games at {config.steam_min_discount_percent}% off or more...",
+        f"Fetching the first {config.steam_topseller_rows} Steam global top sellers...",
         file=sys.stderr,
     )
     deals: list[Deal] = []
-    kept_ids: set[str] = set()
-    paging_seen: set[str] = set()
+    seen: set[str] = set()
     start = 0
     total: int | None = None
-    pages = 0
-    while total is None or start < total:
-        pages += 1
-        if pages > 200:
-            raise DealsError("Steam deal paging stopped after 200 pages")
-        total, appids, parsed = _query_page(client.get_json(steam_query_url(config, start)))
-        if total > 20000:
-            raise DealsError(
-                f"Steam returned {total} rows for a {config.steam_min_discount_percent}% "
-                "discount query, which is too large to be a real sale filter. "
-                "Refusing to scan."
-            )
-        fresh_ids = [appid for appid in appids if appid not in paging_seen]
-        if appids and not fresh_ids:
-            raise DealsError("Steam deal paging repeated a page; refusing to continue")
-        paging_seen.update(appids)
-        for deal in parsed:
-            if deal.external_id in kept_ids:
-                continue
-            if not passes_discount(deal, config.steam_min_discount_percent):
-                continue
-            kept_ids.add(deal.external_id)
-            deals.append(deal)
-        start += len(appids) if appids else config.steam_page_size
-        if not appids:
+    while start < config.steam_topseller_rows:
+        count = min(50, config.steam_topseller_rows - start)
+        payload = client.get_json(steam_topseller_url(config, start, count))
+        if not isinstance(payload, dict) or not payload.get("success"):
+            raise DealsError("Steam top-seller search did not succeed")
+        total = _as_int(payload.get("total_count"))
+        found = parse_topseller_html(str(payload.get("results_html") or ""), start_rank=start + 1)
+        if not found:
             break
-        if start < total:
-            client.pause(config.request_pause_seconds)
-    print(
-        f"Steam rows at {config.steam_min_discount_percent}% off or more: {len(deals)}",
-        file=sys.stderr,
-    )
+        for deal in found:
+            if deal.external_id in seen:
+                continue
+            seen.add(deal.external_id)
+            deals.append(deal)
+        start += count
+        if total is not None and start >= total:
+            break
+        client.pause(config.request_pause_seconds)
+    print(f"Steam global top-seller rows: {len(deals)}", file=sys.stderr)
     return deals
+
+
+def enrich_steam_sale_ends(client: HttpClient, selection: AlertSelection, config: Config) -> AlertSelection:
+    """Attach sale end times for the chosen Steam deals. Ranking does not use them."""
+
+    steam = [deal for deal in selection if deal.kind == "deal" and deal.source == "steam"]
+    if not steam or not hasattr(client, "get_json"):
+        return selection
+    try:
+        ends = _sale_end_stamps(client, [int(deal.external_id) for deal in steam], config)
+    except (DealsError, OSError, ValueError) as exc:
+        print(f"Steam sale end dates were not available: {exc}", file=sys.stderr)
+        return selection
+    updated = []
+    for deal in selection:
+        stamp = ends.get(deal.external_id)
+        if stamp and deal.kind == "deal" and deal.source == "steam":
+            updated.append(
+                replace(
+                    deal,
+                    ends_at=datetime.fromtimestamp(stamp, timezone.utc),
+                    key=f"steam-deal:{deal.external_id}:{stamp}",
+                )
+            )
+        else:
+            updated.append(deal)
+    return AlertSelection(updated, list(getattr(selection, "notes", [])))
+
+
+def _sale_end_stamps(client: HttpClient, appids: list[int], config: Config) -> dict[str, int]:
+    payload = {
+        "ids": [{"appid": appid} for appid in appids],
+        "context": {
+            "language": config.steam_language,
+            "country_code": config.steam_country,
+            "steam_realm": 1,
+        },
+        "data_request": {"include_all_purchase_options": True},
+    }
+    encoded = urllib.parse.quote(json.dumps(payload, separators=(",", ":")))
+    url = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + encoded
+    response = client.get_json(url)
+    if not isinstance(response, dict):
+        raise DealsError("Steam item lookup was not a JSON object")
+    items = (response.get("response") or {}).get("store_items") or []
+    ends: dict[str, int] = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        appid = _as_int(item.get("appid")) or _as_int(item.get("id"))
+        option = item.get("best_purchase_option") or {}
+        if appid is None or not isinstance(option, dict):
+            continue
+        stamps = []
+        for discount in option.get("active_discounts") or []:
+            if isinstance(discount, dict):
+                stamp = _as_int(discount.get("discount_end_date"))
+                if stamp and stamp > 0:
+                    stamps.append(stamp)
+        if stamps:
+            ends[str(appid)] = min(stamps)
+    return ends
 
 
 def fetch_steam(client: HttpClient, config: Config) -> list[Deal]:

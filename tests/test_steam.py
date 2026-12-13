@@ -11,6 +11,7 @@ from deals_bot.sources.steam import (
     parse_store_items,
     steam_free_url,
     steam_query_url,
+    steam_topseller_url,
 )
 from tests.conftest import FIXTURES, load_json
 
@@ -24,6 +25,15 @@ def test_free_search_url_is_games_only():
     assert query["hidef2p"] == ["1"]
     assert query["cc"] == ["US"]
     assert query["infinite"] == ["1"]
+
+
+def test_topseller_url_uses_the_global_chart():
+    url = steam_topseller_url(Config(), 0, 50)
+    query = parse_qs(urlparse(url).query)
+    assert query["filter"] == ["globaltopsellers"]
+    assert query["category1"] == ["998"]
+    assert query["infinite"] == ["1"]
+    assert query["cc"] == ["US"]
 
 
 def test_query_url_asks_for_stable_discounted_games():

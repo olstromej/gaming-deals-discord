@@ -32,6 +32,8 @@ def make_deal(**overrides) -> Deal:
         review_count=5000,
         review_score=8,
         review_label="Very Positive",
+        percent_positive=90,
+        base_game=True,
         popularity=5000,
         score=296.0,
     )

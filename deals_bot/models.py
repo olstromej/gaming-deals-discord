@@ -31,6 +31,8 @@ class Deal:
     review_count: int | None = None
     review_score: int | None = None
     review_label: str | None = None
+    percent_positive: int | None = None
+    base_game: bool = True
     metacritic: int | None = None
     # Steam: review count. PlayStation: 1-based best-seller rank (lower is more popular).
     popularity: int | None = None

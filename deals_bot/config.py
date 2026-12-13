@@ -22,6 +22,10 @@ class Config:
     max_deals_per_platform: int = 5
     min_steam_review_score: int = 8
     min_steam_review_count: int = 1000
+    steam_min_discount_percent: int = 50
+    steam_min_original_price_cents: int = 1000
+    steam_min_percent_positive: int = 80
+    steam_max_deals: int = 10
     min_metacritic: int = 75
     ps_max_bestseller_rank: int = 200
     state_path: str = "state/seen.json"
@@ -162,6 +166,34 @@ def load_config(
     if review_count < 0:
         raise DealsError("steam.min_review_count cannot be negative")
 
+    steam_discount = _require_int(steam.get("min_discount_percent", 50), "steam.min_discount_percent")
+    if env.get("STEAM_MIN_DISCOUNT_PERCENT"):
+        steam_discount = _require_int(env["STEAM_MIN_DISCOUNT_PERCENT"], "STEAM_MIN_DISCOUNT_PERCENT")
+    if min_discount is not None:
+        steam_discount = min_discount
+    if steam_discount < 1 or steam_discount > 100:
+        raise DealsError("steam.min_discount_percent must be from 1 to 100")
+
+    steam_price = dollars_to_cents(steam.get("min_original_price", 10), "steam.min_original_price")
+    if env.get("STEAM_MIN_ORIGINAL_PRICE"):
+        steam_price = dollars_to_cents(env["STEAM_MIN_ORIGINAL_PRICE"], "STEAM_MIN_ORIGINAL_PRICE")
+    if min_price is not None:
+        steam_price = dollars_to_cents(min_price, "--min-price")
+
+    steam_positive = _require_int(steam.get("min_percent_positive", 80), "steam.min_percent_positive")
+    if env.get("STEAM_MIN_PERCENT_POSITIVE"):
+        steam_positive = _require_int(env["STEAM_MIN_PERCENT_POSITIVE"], "STEAM_MIN_PERCENT_POSITIVE")
+    if steam_positive < 0 or steam_positive > 100:
+        raise DealsError("steam.min_percent_positive must be from 0 to 100")
+
+    steam_cap = _require_int(steam.get("max_deals", 10), "steam.max_deals")
+    if env.get("STEAM_MAX_DEALS"):
+        steam_cap = _require_int(env["STEAM_MAX_DEALS"], "STEAM_MAX_DEALS")
+    if max_deals is not None:
+        steam_cap = max_deals
+    if steam_cap < 0:
+        raise DealsError("steam.max_deals cannot be negative")
+
     metacritic = _require_int(data.get("min_metacritic", 75), "min_metacritic")
     if env.get("MIN_METACRITIC"):
         metacritic = _require_int(env["MIN_METACRITIC"], "MIN_METACRITIC")
@@ -219,6 +251,10 @@ def load_config(
         max_deals_per_platform=cap,
         min_steam_review_score=review_floor,
         min_steam_review_count=review_count,
+        steam_min_discount_percent=steam_discount,
+        steam_min_original_price_cents=steam_price,
+        steam_min_percent_positive=steam_positive,
+        steam_max_deals=steam_cap,
         min_metacritic=metacritic,
         ps_max_bestseller_rank=bestseller_rank,
         state_path=state,

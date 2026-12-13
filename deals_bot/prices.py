@@ -37,10 +37,20 @@ def price_to_cents(value: object) -> int | None:
 
 
 def dollars_to_cents(value: object, name: str) -> int:
-    cents = price_to_cents(value)
-    if cents is None or cents < 0:
+    """Interpret a config price as dollars, including a whole number like 10."""
+
+    if isinstance(value, bool) or value is None:
         raise DealsError(f"{name} must be a price in dollars, like 19.99")
-    return cents
+    text = str(value).strip().replace("$", "").replace(",", "")
+    if not text:
+        raise DealsError(f"{name} must be a price in dollars, like 19.99")
+    try:
+        amount = Decimal(text)
+    except Exception as exc:
+        raise DealsError(f"{name} must be a price in dollars, like 19.99") from exc
+    if amount < 0:
+        raise DealsError(f"{name} must be a price in dollars, like 19.99")
+    return int((amount * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 def review_score_floor(value: object) -> int:

@@ -46,7 +46,10 @@ def test_missing_end_time_omits_the_field_and_insecure_images_are_dropped():
 
 
 def test_messages_batch_embeds_and_disable_mentions():
-    deals = [make_deal(key=f"steam:{index}:80:0", title=f"Game {index}") for index in range(11)]
+    deals = [
+        make_deal(kind="free_to_keep", key=f"steam:{index}:100:0", title=f"Game {index}", discount_percent=100, price="Free")
+        for index in range(11)
+    ]
     payloads = message_payloads(deals, batch_size=10)
     assert len(payloads) == 2
     assert len(payloads[0]["embeds"]) == 10

@@ -63,8 +63,19 @@ def steam_query_url(config: Config, start: int) -> str:
             "count": config.steam_page_size,
             "sort": 1,
             "filters": {
-                "type_filters": {"include_games": True},
-                "price_filters": {"min_discount_percent": config.min_discount_percent},
+                "type_filters": {
+                    "include_games": True,
+                    "include_dlc": False,
+                    "include_software": False,
+                    "include_music": False,
+                    "include_video": False,
+                    "include_hardware": False,
+                    "include_demos": False,
+                    "include_bundles": False,
+                    "include_packages": False,
+                    "include_mods": False,
+                },
+                "price_filters": {"min_discount_percent": config.steam_min_discount_percent},
             },
         },
         "context": {
@@ -96,18 +107,19 @@ def _as_int(value: object) -> int | None:
         return None
 
 
-def _review_summary(item: dict) -> tuple[int | None, int | None, str | None]:
+def _review_summary(item: dict) -> tuple[int | None, int | None, str | None, int | None]:
     reviews = item.get("reviews")
     if not isinstance(reviews, dict):
-        return None, None, None
+        return None, None, None, None
     summary = reviews.get("summary_filtered") or reviews.get("summary_unfiltered") or {}
     if not isinstance(summary, dict):
-        return None, None, None
+        return None, None, None, None
     label = summary.get("review_score_label")
     return (
         _as_int(summary.get("review_count")),
         _as_int(summary.get("review_score")),
         str(label) if label else None,
+        _as_int(summary.get("percent_positive")),
     )
 
 
@@ -243,8 +255,11 @@ def parse_store_items(payload: object) -> list[Deal]:
             original_price = f"${original_cents / 100:.2f}"
         if original_cents is None:
             original_cents = price_to_cents(original_price)
-        review_count, review_score, review_label = _review_summary(item)
+        review_count, review_score, review_label, percent_positive = _review_summary(item)
         metacritic = _metacritic_score(item)
+        app_type = _as_int(item.get("type"))
+        item_type = _as_int(item.get("item_type"))
+        base_game = app_type == 0 and item_type in (0, None)
         score = 0.0
         if kind == "deal" and percent and review_count:
             score = steam_notable_score(percent, review_count)
@@ -255,9 +270,15 @@ def parse_store_items(payload: object) -> list[Deal]:
         else:
             blurb = "Steam deal."
         app = str(appid)
+        if kind == "deal" and end_stamp:
+            seen_key = f"steam-deal:{app}:{end_stamp}"
+        elif kind == "deal":
+            seen_key = f"steam-deal:{app}:open:{percent}"
+        else:
+            seen_key = f"steam:{app}:{percent}:{end_stamp}"
         deals.append(
             Deal(
-                key=f"steam:{app}:{percent}:{end_stamp}",
+                key=seen_key,
                 external_id=app,
                 title=title,
                 platform="Steam",
@@ -275,6 +296,8 @@ def parse_store_items(payload: object) -> list[Deal]:
                 review_count=review_count,
                 review_score=review_score,
                 review_label=review_label,
+                percent_positive=percent_positive,
+                base_game=base_game,
                 metacritic=metacritic,
                 popularity=review_count,
                 score=score,
@@ -344,7 +367,7 @@ def fetch_steam_free(client: HttpClient, config: Config) -> list[Deal]:
 def fetch_steam_deals(client: HttpClient, config: Config) -> list[Deal]:
     """Page the store query. A 100% minimum is not sent: Steam ignores it."""
 
-    if config.min_discount_percent >= 100:
+    if config.steam_min_discount_percent >= 100:
         print(
             "Skipping the Steam discount query because a 100% minimum makes "
             "that API return the whole catalog. Free-to-keep games still come "
@@ -353,7 +376,7 @@ def fetch_steam_deals(client: HttpClient, config: Config) -> list[Deal]:
         )
         return []
     print(
-        f"Fetching Steam deals at {config.min_discount_percent}% off or more...",
+        f"Fetching Steam base games at {config.steam_min_discount_percent}% off or more...",
         file=sys.stderr,
     )
     deals: list[Deal] = []
@@ -364,12 +387,12 @@ def fetch_steam_deals(client: HttpClient, config: Config) -> list[Deal]:
     pages = 0
     while total is None or start < total:
         pages += 1
-        if pages > 50:
-            raise DealsError("Steam deal paging stopped after 50 pages")
+        if pages > 200:
+            raise DealsError("Steam deal paging stopped after 200 pages")
         total, appids, parsed = _query_page(client.get_json(steam_query_url(config, start)))
         if total > 20000:
             raise DealsError(
-                f"Steam returned {total} rows for a {config.min_discount_percent}% "
+                f"Steam returned {total} rows for a {config.steam_min_discount_percent}% "
                 "discount query, which is too large to be a real sale filter. "
                 "Refusing to scan."
             )
@@ -380,7 +403,7 @@ def fetch_steam_deals(client: HttpClient, config: Config) -> list[Deal]:
         for deal in parsed:
             if deal.external_id in kept_ids:
                 continue
-            if not passes_discount(deal, config.min_discount_percent):
+            if not passes_discount(deal, config.steam_min_discount_percent):
                 continue
             kept_ids.add(deal.external_id)
             deals.append(deal)
@@ -389,7 +412,10 @@ def fetch_steam_deals(client: HttpClient, config: Config) -> list[Deal]:
             break
         if start < total:
             client.pause(config.request_pause_seconds)
-    print(f"Steam deals at {config.min_discount_percent}% or more: {len(deals)}", file=sys.stderr)
+    print(
+        f"Steam rows at {config.steam_min_discount_percent}% off or more: {len(deals)}",
+        file=sys.stderr,
+    )
     return deals
 
 

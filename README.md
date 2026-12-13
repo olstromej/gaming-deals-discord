@@ -8,7 +8,7 @@ By default it only posts:
 - the monthly PlayStation Plus Essential lineup, as **one embed for the month**
 - PlayStation Store games that are temporarily free to keep, when the US deals grid shows one
 
-Paid discount alerts are off. Set `enable_deals` to `true` (or `ENABLE_DEALS=true`) to turn them on. That path posts at most a few notable sales per platform, not every 75% off game.
+Paid discount alerts are off. Set `enable_deals` to `true` (or `ENABLE_DEALS=true`) to add one Steam deals post of at most 10 well-reviewed base games at 50% off or more.
 
 The channel this is aimed at is mostly PS5 players. It runs on your machine or in GitHub Actions. It does not call an AI model, and every source it uses is public and keyless.
 
@@ -69,17 +69,21 @@ With paid deals off, the bot still walks that grid and posts a product only when
 
 The grid does not include when a discount ends.
 
-### Optional paid deals
+### Steam deals
 
-Leave `enable_deals` at `false` for a channel that only wants free games. Set it to `true` to also post notable paid discounts. That mode is deliberately small:
+Leave `enable_deals` at `false` for a channel that only wants free games. Set it to `true`, or set `ENABLE_DEALS=true`, to add one Steam deals post per run, separate from the free-game alerts. That post lists at most 10 base games. A game is included only when all of these hold:
 
-- minimum discount (default 75%)
-- minimum original price (default $19.99)
-- Steam: review summary of Very Positive or better, and at least 1,000 reviews. If a response includes a Metacritic score, 75 or higher also qualifies. The store query used here does not include Metacritic, so live Steam rows are judged on the review summary.
-- PlayStation: no review score is available on this grid. A deal has to sit in the current best-seller list (default: top 200) in addition to the price and discount gates.
-- at most `max_deals_per_platform` paid deals per run (default 5), highest score first
+- 50% off or more (`steam.min_discount_percent`)
+- regular price at least $10 (`steam.min_original_price`), so a game whose everyday price is under $10 is skipped
+- Very Positive or better (`steam.min_review_score`) and at least 80% positive reviews (`steam.min_percent_positive`)
+- at least 1,000 reviews (`steam.min_review_count`)
+- a base game. DLC, soundtracks, software, and bundles are excluded
 
-Steam's discount query is `IStoreQueryService/Query` with no API key. Do not set the discount floor to 100 on that API. Steam ignores `min_discount_percent: 100` and returns the whole catalog. Free-to-keep games stay on the search endpoint above.
+The list is ranked by review rating, then review count, then discount. Each game is remembered by its app id and sale end time, so the same sale is not posted again. A later sale, with a new end time, can post. The end time is shown when Steam includes it.
+
+The query is `IStoreQueryService/Query` with no API key, limited to games. Do not set that discount floor to 100. Steam ignores `min_discount_percent: 100` and returns the whole catalog. Free-to-keep games stay on the search endpoint above.
+
+PlayStation paid deals can also turn on with the same flag. They are capped by `max_deals_per_platform` and are not mixed into the Steam deals post.
 
 Not covered, because there is no stable public source wired up for them:
 
@@ -134,8 +138,12 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `min_original_price` | `19.99` | Minimum original price in dollars for a paid deal. |
 | `max_deals_per_platform` | `5` | Most paid deals to post per platform each run. `0` means no cap. |
 | `min_metacritic` | `75` | Metacritic floor, used only when a source actually includes a score. |
+| `steam.min_discount_percent` | `50` | Minimum Steam discount when deals are on. |
+| `steam.min_original_price` | `10` | Skip Steam deals whose regular price is under this many dollars. |
 | `steam.min_review_score` | `very_positive` | Steam review summary required for a paid deal. |
+| `steam.min_percent_positive` | `80` | Minimum share of positive Steam reviews. |
 | `steam.min_review_count` | `1000` | Minimum Steam review count for a paid deal. |
+| `steam.max_deals` | `10` | Most Steam deals in the one deals post. |
 | `playstation.max_bestseller_rank` | `200` | Paid PS Store deals must be at least this high in the current best-seller list. `0` turns the rank gate off. |
 | `state_path` | `state/seen.json` | Where seen items are stored. |
 | `request_pause_seconds` | `0.2` | Pause between store pages. |
@@ -151,7 +159,7 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `playstation.ps5_only` | `true` | Skip PS4-only store deals. |
 | `playstation.classifications` | full game, bundle, premium edition | Product types that can alert. |
 
-Environment variables override the file: `ENABLE_DEALS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `MIN_STEAM_REVIEW_COUNT`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`.
+Environment variables override the file: `ENABLE_DEALS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `STEAM_MIN_DISCOUNT_PERCENT`, `STEAM_MIN_ORIGINAL_PRICE`, `STEAM_MIN_PERCENT_POSITIVE`, `STEAM_MIN_REVIEW_COUNT`, `STEAM_MAX_DEALS`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`.
 
 An item is "the same" as one already seen when the platform id, the discount, and (for Steam) the sale end timestamp match. A deeper discount, or a Steam sale with a new end time, can alert again.
 

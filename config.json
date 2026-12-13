@@ -14,8 +14,12 @@
     "country": "US",
     "language": "english",
     "page_size": 100,
+    "min_discount_percent": 50,
+    "min_original_price": 10,
     "min_review_score": "very_positive",
-    "min_review_count": 1000
+    "min_percent_positive": 80,
+    "min_review_count": 1000,
+    "max_deals": 10
   },
   "playstation": {
     "locale": "en-us",

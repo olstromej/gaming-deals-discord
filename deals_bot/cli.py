@@ -11,7 +11,7 @@ from deals_bot.config import load_config, load_dotenv
 from deals_bot.discord import deliver
 from deals_bot.errors import DealsError, PartialDelivery
 from deals_bot.filtering import choose_alerts
-from deals_bot.format import render_deal
+from deals_bot.format import render_deal, render_steam_digest
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
 from deals_bot.state import load_state, save_state
@@ -147,13 +147,21 @@ def run(
                 "State has not been seeded. A real run refuses to post until you pass --seed."
             )
         print(f"New: {len(posting)}. Already seen: {len(deals) - len(posting)}.")
-        if not posting:
+        for note in getattr(deals, "notes", []):
+            print(note)
+        individuals = [deal for deal in posting if not (deal.kind == "deal" and deal.source == "steam")]
+        steam_deals = [deal for deal in posting if deal.kind == "deal" and deal.source == "steam"]
+        messages = len(individuals) + (1 if steam_deals else 0)
+        if messages == 0:
             print("No new deals.")
             return 0
-        print(f"Would post {len(posting)}.")
-        for index, deal in enumerate(posting, start=1):
+        print(f"Would post {messages} message(s).")
+        for index, deal in enumerate(individuals, start=1):
             print()
             print(render_deal(deal, index))
+        if steam_deals:
+            print()
+            print(render_steam_digest(steam_deals))
         return 0
 
     if not state.seeded:

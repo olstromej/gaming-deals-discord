@@ -67,16 +67,65 @@ def embed_for(deal: Deal) -> dict:
     return embed
 
 
-def message_payloads(deals: list[Deal], batch_size: int) -> list[dict]:
-    """Group embeds into Discord messages. Mentions are disabled on every one."""
+def _is_steam_deal(deal: Deal) -> bool:
+    return deal.kind == "deal" and deal.source == "steam"
 
+
+def steam_digest_lines(deals: list[Deal]) -> list[str]:
+    """One compact line per Steam deal, ranked already."""
+
+    lines = []
+    for index, deal in enumerate(deals, start=1):
+        parts = [f"{index}. {deal.title}", deal.price_line]
+        if deal.review_label:
+            quality = deal.review_label
+            if deal.percent_positive is not None:
+                quality += f" {deal.percent_positive}%"
+            if deal.review_count:
+                quality += f", {deal.review_count:,} reviews"
+            parts.append(quality)
+        if deal.ends_text:
+            parts.append(f"ends {deal.ends_text}")
+        lines.append(" — ".join(parts))
+        lines.append(f"   {deal.url}")
+    return lines
+
+
+def steam_digest_embed(deals: list[Deal]) -> dict:
+    """One embed for the whole Steam deals list."""
+
+    return {
+        "title": f"Steam deals ({len(deals)})"[:256],
+        "url": "https://store.steampowered.com/search/?specials=1",
+        "description": "\n".join(steam_digest_lines(deals))[:4096],
+        "color": 0x66C0F4,
+        "footer": {"text": "Steam · US"},
+    }
+
+
+def render_steam_digest(deals: list[Deal]) -> str:
+    return "[Steam deals]\n" + "\n".join(steam_digest_lines(deals))
+
+
+def message_payloads(deals: list[Deal], batch_size: int) -> list[dict]:
+    """Free games stay one embed each. Steam deals share one embed."""
+
+    others = [deal for deal in deals if not _is_steam_deal(deal)]
+    steam = [deal for deal in deals if _is_steam_deal(deal)]
     size = max(1, min(10, batch_size))
-    embeds = [embed_for(deal) for deal in deals]
+    embeds = [embed_for(deal) for deal in others]
     payloads = []
     for start in range(0, len(embeds), size):
         payloads.append(
             {
                 "embeds": embeds[start : start + size],
+                "allowed_mentions": dict(ALLOWED_MENTIONS),
+            }
+        )
+    if steam:
+        payloads.append(
+            {
+                "embeds": [steam_digest_embed(steam)],
                 "allowed_mentions": dict(ALLOWED_MENTIONS),
             }
         )

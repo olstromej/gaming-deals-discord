@@ -27,13 +27,17 @@ def test_free_search_url_is_games_only():
 
 
 def test_query_url_asks_for_stable_discounted_games():
-    url = steam_query_url(Config(min_discount_percent=75, steam_page_size=100), 0)
+    url = steam_query_url(Config(steam_min_discount_percent=50, steam_page_size=100), 0)
     raw = parse_qs(urlparse(url).query)["input_json"][0]
     payload = json.loads(unquote(raw))
     assert payload["query"]["sort"] == 1
     assert payload["query"]["count"] == 100
-    assert payload["query"]["filters"]["price_filters"]["min_discount_percent"] == 75
-    assert payload["query"]["filters"]["type_filters"]["include_games"] is True
+    assert payload["query"]["filters"]["price_filters"]["min_discount_percent"] == 50
+    types = payload["query"]["filters"]["type_filters"]
+    assert types["include_games"] is True
+    assert types["include_dlc"] is False
+    assert types["include_software"] is False
+    assert types["include_music"] is False
     assert payload["data_request"]["include_reviews"] is True
     assert payload["context"]["country_code"] == "US"
 
@@ -84,7 +88,7 @@ def test_parse_saved_store_query_and_filter_discount():
     assert wild.price == "$1.19"
     assert wild.original_price == "$19.99"
     assert wild.ends_at == datetime.fromtimestamp(1797444000, timezone.utc)
-    assert wild.key == "steam:1287250:94:1797444000"
+    assert wild.key == "steam-deal:1287250:1797444000"
     assert wild.url == "https://store.steampowered.com/app/1287250"
     assert "1287250" in wild.image_url
     hack = by_id["525480"]

@@ -97,23 +97,97 @@ def is_notable(deal: Deal, config: Config) -> bool:
     )
 
 
-def choose_alerts(deals: list[Deal], config: Config) -> list[Deal]:
-    """Keep free games and PS Plus months. Paid deals only when enable_deals is on."""
+class AlertSelection(list):
+    """Chosen alerts, plus the Steam filter counts for the dry run."""
+
+    def __init__(self, deals: list[Deal], notes: list[str]):
+        super().__init__(deals)
+        self.notes = notes
+
+
+def _steam_rank(deal: Deal) -> tuple:
+    return (
+        -(deal.percent_positive or 0),
+        -(deal.review_count or 0),
+        -(deal.discount_percent or 0),
+        deal.title.casefold(),
+        deal.key,
+    )
+
+
+def steam_deal_funnel(deals: list[Deal], config: Config) -> tuple[list[Deal], list[str]]:
+    """Narrow Steam discounts to a short ranked list and record each cut."""
+
+    current = [deal for deal in deals if deal.kind == "deal" and deal.source == "steam"]
+    notes = [f"Steam deal filter ({_dollars(config.steam_min_original_price_cents)} minimum, {config.steam_min_discount_percent}%+):"]
+    notes.append("  query asks for base games only, so DLC, soundtracks, software, and bundles are not in the rows below")
+    notes.append(f"  {len(current):5d}  rows at {config.steam_min_discount_percent}% off or more")
+
+    def cut(label: str, predicate) -> None:
+        nonlocal current
+        kept = [deal for deal in current if predicate(deal)]
+        removed = len(current) - len(kept)
+        current = kept
+        notes.append(f"  {len(current):5d}  after {label} ({removed} removed)")
+
+    cut("keeping base games only", lambda deal: deal.base_game)
+    cut(
+        f"discount at least {config.steam_min_discount_percent}%",
+        lambda deal: (deal.discount_percent or 0) >= config.steam_min_discount_percent,
+    )
+    cut(
+        f"regular price at least {_dollars(config.steam_min_original_price_cents)}",
+        lambda deal: (_original_cents(deal) or 0) >= config.steam_min_original_price_cents,
+    )
+    cut(
+        f"Very Positive or better and at least {config.steam_min_percent_positive}% positive",
+        lambda deal: (deal.review_score or 0) >= config.min_steam_review_score
+        and (deal.percent_positive or 0) >= config.steam_min_percent_positive,
+    )
+    cut(
+        f"at least {config.min_steam_review_count:,} reviews",
+        lambda deal: (deal.review_count or 0) >= config.min_steam_review_count,
+    )
+    qualified = len(current)
+    ranked = sorted(current, key=_steam_rank)
+    if config.steam_max_deals > 0:
+        picked = ranked[: config.steam_max_deals]
+    else:
+        picked = ranked
+    removed = qualified - len(picked)
+    cap = config.steam_max_deals if config.steam_max_deals > 0 else qualified
+    notes.append(
+        f"  {len(picked):5d}  selected, ranked by rating, review count, then discount "
+        f"(cap {cap}, {removed} left out)"
+    )
+    return picked, notes
+
+
+def _dollars(cents: int) -> str:
+    return f"${cents / 100:.2f}"
+
+
+def choose_alerts(deals: list[Deal], config: Config) -> AlertSelection:
+    """Keep free games and PS Plus months. Steam deals only when enable_deals is on."""
 
     always = [deal for deal in deals if deal.kind in {"free_to_keep", "psplus"}]
     picked: list[Deal] = []
+    notes: list[str] = []
     if config.enable_deals:
-        for source in ("ps_store", "steam"):
-            pool = [
-                deal
-                for deal in deals
-                if deal.kind == "deal" and deal.source == source and is_notable(deal, config)
-            ]
-            pool.sort(key=lambda deal: (-deal.score, deal.title.casefold(), deal.key))
-            if config.max_deals_per_platform > 0:
-                pool = pool[: config.max_deals_per_platform]
-            picked.extend(pool)
-    return _order(always + picked)
+        steam_picked, notes = steam_deal_funnel(deals, config)
+        picked.extend(steam_picked)
+        pool = [
+            deal
+            for deal in deals
+            if deal.kind == "deal" and deal.source == "ps_store" and is_notable(deal, config)
+        ]
+        pool.sort(key=lambda deal: (-deal.score, deal.title.casefold(), deal.key))
+        if config.max_deals_per_platform > 0:
+            pool = pool[: config.max_deals_per_platform]
+        picked.extend(pool)
+    else:
+        notes = ["Paid Steam deal alerts are off (enable_deals is false)."]
+    return AlertSelection(_order(always + picked), notes)
 
 
 def _order(deals: list[Deal]) -> list[Deal]:
@@ -126,7 +200,15 @@ def _order(deals: list[Deal]) -> list[Deal]:
             group = 2
         else:
             group = 3
-        return (group, -deal.score, deal.title.casefold(), deal.key)
+        if deal.source == "steam" and deal.kind == "deal":
+            secondary = (
+                -(deal.percent_positive or 0),
+                -(deal.review_count or 0),
+                -(deal.discount_percent or 0),
+            )
+        else:
+            secondary = (-deal.score, 0, 0)
+        return (group, secondary, deal.title.casefold(), deal.key)
 
     ordered: list[Deal] = []
     seen: set[str] = set()

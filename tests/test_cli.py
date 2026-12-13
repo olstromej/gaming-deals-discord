@@ -108,7 +108,7 @@ def test_dry_run_prints_items_without_saving_or_posting(tmp_path, capsys):
     assert "Visible Deal" in out
     assert "platform: Steam" in out
     assert "https://store.steampowered.com/app/9" in out
-    assert "Would post 1." in out
+    assert "Would post 1 message" in out
     assert "has not been seeded" in out
     assert not state.exists()
     assert client.payloads == []
@@ -137,8 +137,10 @@ def test_seeded_run_posts_only_new_keys_and_a_deeper_discount_is_new(tmp_path):
     assert run(["--state", str(state), "--max-deals", "10"], env, client, _fetch([original, deeper])) == 0
     assert len(client.payloads) == 1
     assert client.payloads[0]["allowed_mentions"] == {"parse": []}
-    assert client.payloads[0]["embeds"][0]["title"] == "Sale"
-    assert "90% off" in client.payloads[0]["embeds"][0]["fields"][1]["value"]
+    digest = client.payloads[0]["embeds"][0]
+    assert digest["title"] == "Steam deals (1)"
+    assert "Sale" in digest["description"]
+    assert "90% off" in digest["description"]
     assert "secret" not in json.dumps(client.payloads)
     assert "steam:5:90:10" in load_state(state).seen
     assert load_state(state).seen["steam:5:75:10"]["seen_at"]
@@ -158,8 +160,8 @@ def test_batches_of_one_record_a_partial_send(tmp_path):
         encoding="utf-8",
     )
     deals = [
-        make_deal(key="steam:1:80:0", title="One"),
-        make_deal(key="steam:2:80:0", title="Two"),
+        make_deal(kind="free_to_keep", key="steam:1:100:0", title="One", discount_percent=100, price="Free"),
+        make_deal(kind="free_to_keep", key="steam:2:100:0", title="Two", discount_percent=100, price="Free"),
     ]
     client = FakeClient(fail_after=1)
     env = {"DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/123/secret"}
@@ -172,8 +174,8 @@ def test_batches_of_one_record_a_partial_send(tmp_path):
     )
     assert code == 1
     seen = load_state(state).seen
-    assert "steam:1:80:0" in seen
-    assert "steam:2:80:0" not in seen
+    assert "steam:1:100:0" in seen
+    assert "steam:2:100:0" not in seen
     assert len(client.payloads) == 1
     assert client.pauses == [0]
 
@@ -208,8 +210,16 @@ def test_paid_deals_stay_off_unless_the_flag_is_on():
 
 
 def test_enabled_deals_keep_only_the_top_scores_per_platform():
-    deals = [make_deal(key=f"steam:{index}:80:0", title=f"Game {index}", score=float(index)) for index in range(8)]
-    chosen = choose_alerts(deals, Config(enable_deals=True, max_deals_per_platform=5))
+    deals = [
+        make_deal(
+            key=f"steam:{index}:80:0",
+            title=f"Game {index}",
+            percent_positive=80 + index,
+            review_count=1000 + index,
+        )
+        for index in range(8)
+    ]
+    chosen = choose_alerts(deals, Config(enable_deals=True, steam_max_deals=5))
     assert [deal.title for deal in chosen] == [f"Game {index}" for index in range(7, 2, -1)]
 
 

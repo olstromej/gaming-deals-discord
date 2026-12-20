@@ -1,0 +1,145 @@
+{
+  "data": {
+    "categoryGridRetrieve": {
+      "id": "3f772501-f6f8-49b7-abac-874a88ca4897",
+      "localizedName": "cat.gma.AllDeals",
+      "reportingName": "GMA_ALL_DEALS_(DYNAMIC)_2025",
+      "pageInfo": {
+        "isLast": false,
+        "offset": 0,
+        "size": 5,
+        "totalCount": 5195
+      },
+      "products": [
+        {
+          "id": "UP1018-PPSA07570_00-MK1DEFINED000000",
+          "name": "Mortal Kombat\u2122 1: Definitive Edition",
+          "platforms": [
+            "PS5"
+          ],
+          "storeDisplayClassification": "PREMIUM_EDITION",
+          "price": {
+            "basePrice": "$69.99",
+            "discountText": "-75%",
+            "discountedPrice": "$17.49",
+            "isFree": false,
+            "isTiedToSubscription": false
+          },
+          "media": [
+            {
+              "role": "EDITION_KEY_ART",
+              "type": "IMAGE",
+              "url": "https://image.api.playstation.com/vulcan/ap/rnd/202505/0121/e658f52678226635fdbe9d82c2d8c3e1fdb5a7450e773cc8.jpg"
+            },
+            {
+              "role": "FOUR_BY_THREE_BANNER",
+              "type": "IMAGE",
+              "url": "https://image.api.playstation.com/vulcan/ap/rnd/202505/0121/2470bd674dd41244c5f7c4c2f67caec0affc47236d66b084.png"
+            }
+          ]
+        },
+        {
+          "id": "UP0006-PPSA32904_00-MADDEN27DELUXE00",
+          "name": "EA SPORTS\u2122 Madden NFL 27 Deluxe Edition",
+          "platforms": [
+            "PS5"
+          ],
+          "storeDisplayClassification": "GAME_BUNDLE",
+          "price": {
+            "basePrice": "$99.99",
+            "discountText": "-50%",
+            "discountedPrice": "$49.99",
+            "isFree": false,
+            "isTiedToSubscription": false
+          },
+          "media": [
+            {
+              "role": "EDITION_KEY_ART",
+              "type": "IMAGE",
+              "url": "https://image.api.playstation.com/vulcan/ap/rnd/202606/0319/e44c7f5d15367139ef096d96941ff9c987da548cf000f8cc.jpg"
+            },
+            {
+              "role": "FOUR_BY_THREE_BANNER",
+              "type": "IMAGE",
+              "url": "https://image.api.playstation.com/vulcan/ap/rnd/202606/0319/43dabd1508876951fdf194973b0cb58f2c3b00570916392b.png"
+            }
+          ]
+        },
+        {
+          "id": "UP0102-PPSA30803_00-REREQUIEM0000000",
+          "name": "Resident Evil Requiem",
+          "platforms": [
+            "PS5"
+          ],
+          "storeDisplayClassification": "FULL_GAME",
+          "price": {
+            "basePrice": "$69.99",
+            "discountText": "-43%",
+            "discountedPrice": "$39.89",
+            "isFree": false,
+            "isTiedToSubscription": false
+          },
+          "media": [
+            {
+              "role": "EDITION_KEY_ART",
+              "type": "IMAGE",
+              "url": "https://image.api.playstation.com/vulcan/ap/rnd/202512/1205/74bb57eb10447ae35775f625271f202360bae45cb3572da5.jpg"
+            },
+            {
+              "role": "FOUR_BY_THREE_BANNER",
+              "type": "IMAGE",
+              "url": "https://image.api.playstation.com/vulcan/ap/rnd/202512/1205/b947bedbd3447acba7c7ef4db05adb98b26eddec937bd384.png"
+            }
+          ]
+        },
+        {
+          "id": "UP1004-CUSA03041_00-RDR2ULTMEDTNBUND",
+          "name": "Red Dead Redemption 2:  Ultimate Edition",
+          "platforms": [
+            "PS4"
+          ],
+          "storeDisplayClassification": "PREMIUM_EDITION",
+          "price": {
+            "basePrice": "$99.99",
+            "discountText": "-80%",
+            "discountedPrice": "$19.99",
+            "isFree": false,
+            "isTiedToSubscription": false
+          },
+          "media": [
+            {
+              "role": "MASTER",
+              "type": "IMAGE",
+              "url": "https://image.api.playstation.com/cdn/UP1004/CUSA03041_00/3zDubiWo2X5WU18FGiwlsf4lKWb8MwkE.png"
+            }
+          ]
+        },
+        {
+          "id": "EP0006-PPSA23566_00-UF6ULTIMATEUPG00",
+          "name": "UFC\u00ae 6 Ultimate Add-On Bundle",
+          "platforms": [],
+          "storeDisplayClassification": "ADD_ON_PACK",
+          "price": {
+            "basePrice": "$49.99",
+            "discountText": "-20%",
+            "discountedPrice": "$39.99",
+            "isFree": false,
+            "isTiedToSubscription": false
+          },
+          "media": [
+            {
+              "role": "FOUR_BY_THREE_BANNER",
+              "type": "IMAGE",
+              "url": "https://image.api.playstation.com/vulcan/ap/rnd/202611/2420/a5c1739ed4bc41500756fd338f6a2de5a39766db26767feb.png"
+            },
+            {
+              "role": "GAMEHUB_COVER_ART",
+              "type": "IMAGE",
+              "url": "https://image.api.playstation.com/vulcan/ap/rnd/202611/2420/aaf4e551240fa25d4fe4d32b54808371f4e367f4684daee6.png"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,1 +1,206 @@
 # gaming-deals-discord
+
+Posts **new** free games to a Discord channel. A run that finds nothing new sends no message. There is no daily "nothing new" post.
+
+By default it only posts:
+
+- Steam games that are temporarily free to keep
+- the monthly PlayStation Plus Essential lineup, as **one embed for the month**
+- PlayStation Store games that are temporarily free to keep, when the US deals grid shows one
+
+Paid discount alerts are off. Set `enable_deals` to `true` (or `ENABLE_DEALS=true`) to add one Steam deals post of at most 10 well-reviewed base games at 50% off or more.
+
+The channel this is aimed at is mostly PS5 players. It runs on your machine or in GitHub Actions. It does not call an AI model, and every source it uses is public and keyless.
+
+## What it posts
+
+Each alert is one Discord embed:
+
+- title
+- platform
+- price and discount
+- how long it lasts, when the source actually says
+- store or announcement link
+- image
+
+Messages are sent in batches of up to 10 embeds. Mentions are turned off (`allowed_mentions` is `{"parse": []}`). The bot waits between batches and backs off when Discord returns HTTP 429.
+
+## Sources
+
+Prices below are the US store. Checked against the live endpoints on 13 December 2026.
+
+### Steam, temporarily free to keep
+
+`https://store.steampowered.com/search/results/` with `maxprice=free`, `specials=1`, `hidef2p=1`, and `category1=998` (the Games category).
+
+That is the same search the store uses. `specials=1` leaves out games that are permanently free to play. The games category leaves out DLC and packs. On 13 December 2026 this returned **no full games**. Two non-game packs were 100% off when the games filter was removed; those are ignored on purpose.
+
+The search HTML does not include when the free offer ends, so these alerts omit the end time.
+
+Free weekends are not included. They are not free to keep.
+
+### PlayStation Plus Essential
+
+The official PlayStation Blog category feed:
+
+`https://blog.playstation.com/category/ps-plus/feed/`
+
+Only posts titled **PlayStation Plus Monthly Games** are used. Those are the Essential-tier monthly games. **Game Catalog** posts are Extra and Premium, and they are ignored.
+
+Each kept month is **one embed**. The description lists every game in that month, with the platform from the article when it labels the game. The link is the blog post. The feed does not include PlayStation Store product URLs. The claim window is read from wording like "from Tuesday, December 1 to Monday January 4".
+
+Only the current month and the next month are posted. Older lineup posts still sitting in the feed are ignored, so a catch-up run does not replay the last several months.
+
+The feed only carries the latest posts (about ten). A run every six hours will see a new announcement while it is still in the feed. An announcement that has already scrolled off will not be detected.
+
+These games require PlayStation Plus Essential. They are not free for people without the subscription.
+
+### PlayStation Store, US
+
+The public GraphQL endpoint the US store website calls, with no API key:
+
+`https://web.np.playstation.com/api/graphql/v1/op?operationName=categoryGridRetrieve`
+
+The category is the US **All Deals** grid, `3f772501-f6f8-49b7-abac-874a88ca4897` (`GMA_ALL_DEALS_(DYNAMIC)_2025`). With `x-psn-store-locale-override: en-us` it returns USD prices. On 13 December 2026 the first page matched the public deals page.
+
+The persisted-query hash and the category id live in `config.json` because Sony changes them. If the query starts failing, the run stops and posts nothing.
+
+With paid deals off, the bot still walks that grid and posts a product only when it is free to keep: the discount is 100%, or the sale price is free while the base price is not. The separate free-to-play category is permanently free and is not used. There is no second public feed of "claim it and keep it" PS Store giveaways. This grid is the reliable source, and it often has none.
+
+The grid does not include when a discount ends.
+
+### Steam deals
+
+Leave `enable_deals` at `false` for a channel that only wants free games. Set it to `true`, or set `ENABLE_DEALS=true`, to add one deals roundup per day, separate from the free-game alerts. Free games still post on every run. The roundup lists at most 5 Steam base games and 3 PlayStation Store deals. A Steam game is included only when all of these hold:
+
+- 40% off or more (`steam.min_discount_percent`)
+- regular price at least $10 (`steam.min_original_price`), so a game whose everyday price is under $10 is skipped
+- Very Positive or better (`steam.min_review_score`) and at least 80% positive reviews (`steam.min_percent_positive`)
+- at least 1,000 reviews (`steam.min_review_count`)
+- a base game. DLC, soundtracks, software, and bundles are excluded
+
+Steam games are ranked by their position on the current global top-seller chart (`steam.topseller_rows`, default 200), then review count, then discount. A new release that is selling now can lead an older game with more lifetime reviews. PlayStation Store deals are ranked by current best-seller rank, then discount. Each Steam game is remembered by its app id and sale end time, so the same sale is not posted again. A later sale, with a new end time, can post. The end time is shown when Steam provides it.
+
+The roundup is sent at most once per `deals_interval_hours` (default 24). The last post time is stored in `state/seen.json`. A run before that interval elapses skips deals and still posts free games. `--dry-run` reports whether the roundup would post or the Eastern Time it is skipped until, and it does not write state. `--dry-run --force-deals` previews the roundup even when it would be skipped.
+
+The query is `IStoreQueryService/Query` with no API key, limited to games. Do not set that discount floor to 100. Steam ignores `min_discount_percent: 100` and returns the whole catalog. Free-to-keep games stay on the search endpoint above.
+
+PlayStation paid deals can also turn on with the same flag. They are capped by `max_deals_per_platform` and are not mixed into the Steam deals post.
+
+Not covered, because there is no stable public source wired up for them:
+
+- PlayStation Plus Extra and Premium catalog additions, other than ignoring those blog posts
+- the extra "save more with PS Plus" member price
+- regions other than the US
+- deals that are not in the All Deals grid
+
+## Setup
+
+Python 3.11 or newer. The bot itself has no third-party dependencies.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt   # pytest only; skip this if you are not running tests
+cp .env.example .env
+```
+
+Put a Discord webhook in `.env`:
+
+```bash
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+```
+
+Or, instead of a webhook, set both `DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID`. The bot needs permission to send messages in that channel. If both a webhook and a bot token are set, the webhook is used.
+
+`.env` is gitignored. Do not commit it.
+
+Then:
+
+```bash
+python -m deals_bot --dry-run
+python -m deals_bot --seed
+python -m deals_bot
+```
+
+`--dry-run` prints what would be posted and does not write state or call Discord.
+
+`--seed` records the alerts that currently qualify and posts nothing. Do this once before the first real run. A real run with an unseeded state file exits without posting.
+
+Run the commands from the repository root so `config.json` and `state/seen.json` resolve.
+
+## Config
+
+`config.json`:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `enable_deals` | `false` | Post notable paid discounts. Free games and the PS Plus month post either way. |
+| `min_discount_percent` | `75` | Minimum discount for paid deals, used only when `enable_deals` is true. |
+| `min_original_price` | `19.99` | Minimum original price in dollars for a paid deal. |
+| `max_deals_per_platform` | `5` | Most paid deals to post per platform each run. `0` means no cap. |
+| `min_metacritic` | `75` | Metacritic floor, used only when a source actually includes a score. |
+| `steam.min_discount_percent` | `40` | Minimum Steam discount when deals are on. |
+| `steam.topseller_rows` | `200` | How many global top-seller rows are read for the Steam rank. |
+| `steam.min_original_price` | `10` | Skip Steam deals whose regular price is under this many dollars. |
+| `steam.min_review_score` | `very_positive` | Steam review summary required for a paid deal. |
+| `steam.min_percent_positive` | `80` | Minimum share of positive Steam reviews. |
+| `steam.min_review_count` | `1000` | Minimum Steam review count for a paid deal. |
+| `steam.max_deals` | `5` | Most Steam games in the daily roundup. |
+| `playstation.max_deals` | `3` | Most PlayStation Store paid deals in the daily roundup. |
+| `deals_interval_hours` | `24` | Minimum time between deals roundups. Free games are not limited by this. |
+| `playstation.max_bestseller_rank` | `200` | Paid PS Store deals must be at least this high in the current best-seller list. `0` turns the rank gate off. |
+| `state_path` | `state/seen.json` | Where seen items are stored. |
+| `request_pause_seconds` | `0.2` | Pause between store pages. |
+| `discord.batch_size` | `10` | Embeds per Discord message. Discord's limit is 10. |
+| `discord.pause_seconds` | `2` | Pause between messages so a burst stays near 30 requests a minute. HTTP 429 uses `Retry-After`. |
+| `steam.country` | `US` | Store country. Prices follow this. |
+| `steam.language` | `english` | Store language. |
+| `steam.page_size` | `100` | Games per Steam query page (1–100). |
+| `playstation.locale` | `en-us` | PlayStation Store locale. |
+| `playstation.deals_category_id` | US All Deals id | Category grid id. |
+| `playstation.graphql_sha256` | current hash | Persisted-query hash for `categoryGridRetrieve`. |
+| `playstation.feed_url` | PS Plus category RSS | Blog feed for monthly games. |
+| `playstation.ps5_only` | `true` | Skip PS4-only store deals. |
+| `playstation.classifications` | full game, bundle, premium edition | Product types that can alert. |
+
+Environment variables override the file: `ENABLE_DEALS`, `DEALS_INTERVAL_HOURS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `STEAM_MIN_DISCOUNT_PERCENT`, `STEAM_MIN_ORIGINAL_PRICE`, `STEAM_MIN_PERCENT_POSITIVE`, `STEAM_MIN_REVIEW_COUNT`, `STEAM_MAX_DEALS`, `STEAM_TOPSELLER_ROWS`, `PS_MAX_DEALS`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`. `--dry-run --force-deals` previews a deals roundup that the interval would skip.
+
+An item is "the same" as one already seen when the platform id, the discount, and (for Steam) the sale end timestamp match. A deeper discount, or a Steam sale with a new end time, can alert again.
+
+## State file
+
+Seen items are stored in `state/seen.json`. The file starts unseeded (`"seeded": false`). `--seed` sets that flag and records the current items.
+
+GitHub Actions **commits this file back to the branch** after a seed or after new items are posted. The Actions cache is not used. GitHub can evict a cache at any time, and an evicted cache would make every current deal look new.
+
+A source that fails (HTTP error, a PlayStation hash Sony has rotated, a nonsense Steam row count) aborts the run before anything is posted or recorded. A Discord failure after some messages were accepted records only those, so they are not sent twice.
+
+## GitHub Actions
+
+`.github/workflows/tests.yml` runs pytest on push and on pull requests.
+
+`.github/workflows/deals.yml` runs every 6 hours (`17 */6 * * *`) and can also be started by hand.
+
+1. Add the repository secret `DISCORD_WEBHOOK_URL` (or `DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID`).
+2. On the Actions tab, run **Deal alerts** once with the mode set to **seed**. That commits `state/seen.json` and posts nothing.
+3. Later scheduled runs post only new items and commit the updated state file.
+
+Until that seed has been committed, the scheduled run exits on purpose and posts nothing.
+
+The default branch has to allow GitHub Actions to push. The workflow uses `GITHUB_TOKEN` with `contents: write`.
+
+### Scheduled workflows and 60 days of inactivity
+
+GitHub disables scheduled workflows after 60 days without repository activity (commits, issues, or pull requests). Turning a workflow on does not count, and a disabled schedule does not turn itself back on. You re-enable it from the Actions tab.
+
+`.github/workflows/keepalive.yml` commits a timestamp to `.github/keepalive` on the first day of each month, which is repository activity. Deal-state commits also count, but a quiet stretch with no new deals would not. The keepalive only helps if it runs before the 60 days are up. If both schedules have already been disabled, run the keepalive workflow by hand (or push any commit) and re-enable the workflows on the Actions tab.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, and a PlayStation Store deals page). They cover parsing, the discount cutoff, seen-state dedupe, and Discord embed formatting. They do not call the network.

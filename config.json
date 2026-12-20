@@ -1,0 +1,37 @@
+{
+  "enable_deals": false,
+  "min_discount_percent": 75,
+  "min_original_price": 19.99,
+  "max_deals_per_platform": 5,
+  "min_metacritic": 75,
+  "deals_interval_hours": 24,
+  "state_path": "state/seen.json",
+  "request_pause_seconds": 0.2,
+  "discord": {
+    "batch_size": 10,
+    "pause_seconds": 2
+  },
+  "steam": {
+    "country": "US",
+    "language": "english",
+    "page_size": 100,
+    "min_discount_percent": 40,
+    "topseller_rows": 200,
+    "min_original_price": 10,
+    "min_review_score": "very_positive",
+    "min_percent_positive": 80,
+    "min_review_count": 1000,
+    "max_deals": 5
+  },
+  "playstation": {
+    "locale": "en-us",
+    "deals_category_id": "3f772501-f6f8-49b7-abac-874a88ca4897",
+    "graphql_sha256": "4e41660b6732f35c99fc5541926b7502a09557924e8c2cfebd1beb1a5c8c8f81",
+    "feed_url": "https://blog.playstation.com/category/ps-plus/feed/",
+    "page_size": 100,
+    "ps5_only": true,
+    "max_bestseller_rank": 200,
+    "max_deals": 3,
+    "classifications": ["FULL_GAME", "GAME_BUNDLE", "PREMIUM_EDITION"]
+  }
+}

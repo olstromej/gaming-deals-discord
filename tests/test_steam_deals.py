@@ -61,10 +61,20 @@ def test_same_sale_window_is_one_seen_key_and_digest_is_one_message():
     payloads = message_payloads(list(chosen), batch_size=10)
     assert len(payloads) == 1
     assert payloads[0]["allowed_mentions"] == {"parse": []}
-    assert payloads[0]["embeds"][0]["title"] == "Deal roundup"
+    assert payloads[0]["embeds"][0]["title"] == "Steam Top Deals"
     rendered = render_steam_digest(list(chosen))
     assert "Portal" in rendered
-    assert "60% off" in rendered or "70% off" in rendered
+    assert "`-60%`" in rendered or "`-70%`" in rendered
+    assert "[Portal](https://store.steampowered.com/app/1)" in rendered
+
+
+def test_repo_config_enables_paid_deals_by_default():
+    from pathlib import Path
+
+    from deals_bot.config import load_config
+
+    loaded = load_config(Path("config.json"), {})
+    assert loaded.enable_deals is True
 
 
 def test_whole_dollar_minimum_is_ten_dollars_not_ten_cents(tmp_path):

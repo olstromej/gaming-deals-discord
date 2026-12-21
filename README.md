@@ -1,20 +1,21 @@
 # gaming-deals-discord
 
-Posts **new** free games to a Discord channel. A run that finds nothing new sends no message. There is no daily "nothing new" post.
+Posts **new** free games and notable paid discounts to a Discord channel. A run that finds nothing new sends no message. There is no daily "nothing new" post.
 
-By default it only posts:
+By default it posts:
 
 - Steam games that are temporarily free to keep
 - the monthly PlayStation Plus Essential lineup, as **one embed for the month**
 - PlayStation Store games that are temporarily free to keep, when the US deals grid shows one
+- a daily paid-deal roundup split by store: Steam Top Deals and PlayStation 5 Top Deals
 
-Paid discount alerts are off. Set `enable_deals` to `true` (or `ENABLE_DEALS=true`) to add one Steam deals post of at most 10 well-reviewed base games at 50% off or more.
+Set `enable_deals` to `false` (or `ENABLE_DEALS=false`) if the channel should only see free games.
 
 The channel this is aimed at is mostly PS5 players. It runs on your machine or in GitHub Actions. It does not call an AI model, and every source it uses is public and keyless.
 
 ## What it posts
 
-Each alert is one Discord embed:
+Free-to-keep games and PlayStation Plus Essential months stay as standalone cover-art embeds:
 
 - title
 - platform
@@ -23,7 +24,14 @@ Each alert is one Discord embed:
 - store or announcement link
 - image
 
-Messages are sent in batches of up to 10 embeds. Mentions are turned off (`allowed_mentions` is `{"parse": []}`). The bot waits between batches and backs off when Discord returns HTTP 429.
+Paid deals go out as **one Discord message** with up to two color-coded embeds:
+
+- **Steam Top Deals** (Steam blue `#66c0f4`)
+- **PlayStation 5 Top Deals** (PlayStation blue `#0070d1`)
+
+A store embed is omitted when that store has no qualifying paid deals. Each paid deal is a two-line entry with a clickable Markdown title link, the sale price, the original price, and the discount. Steam sale end times are shown in Eastern Time (`America/New_York`), for example `Jan 4, 2027 at 1:00 PM ET`. When every Steam deal in the embed ends at the same time, that time is shown once in the Steam footer.
+
+Messages are sent in batches of up to 10 embeds. Mentions are turned off (`allowed_mentions` is `{"parse": []}`). The bot waits between batches and backs off when Discord returns HTTP 429. PlayStation Store GraphQL requests that return a transient HTTP 403 are retried with a short backoff.
 
 ## Sources
 
@@ -71,7 +79,7 @@ The grid does not include when a discount ends.
 
 ### Steam deals
 
-Leave `enable_deals` at `false` for a channel that only wants free games. Set it to `true`, or set `ENABLE_DEALS=true`, to add one deals roundup per day, separate from the free-game alerts. Free games still post on every run. The roundup lists at most 5 Steam base games and 3 PlayStation Store deals. A Steam game is included only when all of these hold:
+Paid deals are on by default. Set `enable_deals` to `false`, or set `ENABLE_DEALS=false`, for a channel that only wants free games. The daily roundup is separate from the free-game alerts. Free games still post on every run. The roundup lists at most 5 Steam base games and 3 PlayStation Store deals. A Steam game is included only when all of these hold:
 
 - 40% off or more (`steam.min_discount_percent`)
 - regular price at least $10 (`steam.min_original_price`), so a game whose everyday price is under $10 is skipped
@@ -79,13 +87,13 @@ Leave `enable_deals` at `false` for a channel that only wants free games. Set it
 - at least 1,000 reviews (`steam.min_review_count`)
 - a base game. DLC, soundtracks, software, and bundles are excluded
 
-Steam games are ranked by their position on the current global top-seller chart (`steam.topseller_rows`, default 200), then review count, then discount. A new release that is selling now can lead an older game with more lifetime reviews. PlayStation Store deals are ranked by current best-seller rank, then discount. Each Steam game is remembered by its app id and sale end time, so the same sale is not posted again. A later sale, with a new end time, can post. The end time is shown when Steam provides it.
+Steam games are ranked by their position on the current global top-seller chart (`steam.topseller_rows`, default 200), then review count, then discount. A new release that is selling now can lead an older game with more lifetime reviews. PlayStation Store deals are ranked by current best-seller rank, then discount. Each Steam game is remembered by its app id and sale end time, so the same sale is not posted again. A later sale, with a new end time, can post. The end time is shown in Eastern Time when Steam provides it.
 
 The roundup is sent at most once per `deals_interval_hours` (default 24). The last post time is stored in `state/seen.json`. A run before that interval elapses skips deals and still posts free games. `--dry-run` reports whether the roundup would post or the Eastern Time it is skipped until, and it does not write state. `--dry-run --force-deals` previews the roundup even when it would be skipped.
 
 The query is `IStoreQueryService/Query` with no API key, limited to games. Do not set that discount floor to 100. Steam ignores `min_discount_percent: 100` and returns the whole catalog. Free-to-keep games stay on the search endpoint above.
 
-PlayStation paid deals can also turn on with the same flag. They are capped by `max_deals_per_platform` and are not mixed into the Steam deals post.
+PlayStation paid deals use the same flag. They are capped by `playstation.max_deals` and posted in their own PlayStation 5 embed beside the Steam deals.
 
 Not covered, because there is no stable public source wired up for them:
 
@@ -135,7 +143,7 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `enable_deals` | `false` | Post notable paid discounts. Free games and the PS Plus month post either way. |
+| `enable_deals` | `true` | Post notable paid discounts. Free games and the PS Plus month post either way. |
 | `min_discount_percent` | `75` | Minimum discount for paid deals, used only when `enable_deals` is true. |
 | `min_original_price` | `19.99` | Minimum original price in dollars for a paid deal. |
 | `max_deals_per_platform` | `5` | Most paid deals to post per platform each run. `0` means no cap. |
@@ -203,4 +211,4 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, and a PlayStation Store deals page). They cover parsing, the discount cutoff, seen-state dedupe, and Discord embed formatting. They do not call the network.
+Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, and a PlayStation Store deals page). They cover parsing, the discount cutoff, seen-state dedupe, Discord embed formatting, Eastern Time sale ends, and PlayStation Store 403 retries. They do not call the network.

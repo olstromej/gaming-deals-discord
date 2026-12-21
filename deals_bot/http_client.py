@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from deals_bot.errors import HttpError
 
 USER_AGENT = "gaming-deals-discord/1.0 (+https://github.com/olstromej/gaming-deals-discord)"
+PLAYSTATION_STORE_HOSTS = {"web.np.playstation.com", "store.playstation.com"}
 
 
 @dataclass
@@ -56,8 +57,22 @@ def _retry_delay(attempt: int, payload: bytes, headers: object) -> float:
     return min(30.0, float(2**attempt))
 
 
+def _host(url: str) -> str:
+    return urllib.parse.urlsplit(url).netloc.lower()
+
+
+def _retry_playstation_forbidden(url: str, status: int) -> bool:
+    """PlayStation Store GraphQL sometimes returns a transient 403 Access Denied."""
+
+    return status == 403 and _host(url) in PLAYSTATION_STORE_HOSTS
+
+
+def _short_backoff(attempt: int) -> float:
+    return min(2.0, 0.5 * float(2**attempt))
+
+
 class HttpClient:
-    """GET and POST JSON. Retries 429 and 5xx, and honors Retry-After."""
+    """GET and POST JSON. Retries 429 and 5xx, PlayStation Store 403s, and honors Retry-After."""
 
     def __init__(self, opener=None, sleep=time.sleep, max_attempts: int = 4):
         self._opener = opener or urllib.request.urlopen
@@ -94,10 +109,18 @@ class HttpClient:
             except urllib.error.HTTPError as exc:
                 payload = exc.read() if getattr(exc, "fp", None) else b""
                 status = int(exc.code)
-                if status == 429 or 500 <= status < 600:
+                retryable = (
+                    status == 429
+                    or 500 <= status < 600
+                    or _retry_playstation_forbidden(url, status)
+                )
+                if retryable:
                     last_error = f"HTTP {status}"
                     if attempt + 1 < self._max_attempts:
-                        self.pause(_retry_delay(attempt, payload, exc.headers))
+                        if _retry_playstation_forbidden(url, status):
+                            self.pause(_short_backoff(attempt))
+                        else:
+                            self.pause(_retry_delay(attempt, payload, exc.headers))
                         continue
                 detail = payload[:180].decode("utf-8", "replace")
                 raise HttpError(f"HTTP {status} from {safe_url(url)}: {detail}") from exc

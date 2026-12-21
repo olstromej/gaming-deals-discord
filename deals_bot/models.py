@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+from deals_bot.schedule import format_sale_end_eastern
+
 
 @dataclass(frozen=True)
 class Deal:
@@ -61,5 +63,4 @@ class Deal:
             return self.ends_label
         if self.ends_at is None:
             return None
-        when = self.ends_at
-        return f"{when.strftime('%B')} {when.day}, {when.year} {when.strftime('%H:%M')} UTC"
+        return format_sale_end_eastern(self.ends_at)

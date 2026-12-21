@@ -16,7 +16,7 @@ DEFAULT_CLASSIFICATIONS = ("FULL_GAME", "GAME_BUNDLE", "PREMIUM_EDITION")
 
 @dataclass(frozen=True)
 class Config:
-    enable_deals: bool = False
+    enable_deals: bool = True
     min_discount_percent: int = 75
     min_original_price_cents: int = 1999
     max_deals_per_platform: int = 5
@@ -133,7 +133,7 @@ def load_config(
     if not isinstance(steam, dict) or not isinstance(playstation, dict) or not isinstance(discord, dict):
         raise DealsError("steam, playstation, and discord config values must be objects")
 
-    enable_deals = _as_bool(data.get("enable_deals", False), "enable_deals")
+    enable_deals = _as_bool(data.get("enable_deals", True), "enable_deals")
     if "ENABLE_DEALS" in env:
         enable_deals = _as_bool(env.get("ENABLE_DEALS", ""), "ENABLE_DEALS")
 

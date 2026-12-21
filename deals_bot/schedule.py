@@ -28,3 +28,16 @@ def format_eastern(moment: datetime) -> str:
     local = moment.astimezone(EASTERN)
     hour = local.strftime("%I").lstrip("0") or "12"
     return f"{local.strftime('%B')} {local.day}, {local.year} {hour}:{local.strftime('%M %p')} ET"
+
+
+def format_sale_end_eastern(moment: datetime) -> str:
+    """Steam sale end times in Eastern Time, e.g. Jan 4, 2027 at 1:00 PM ET."""
+
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    local = moment.astimezone(ZoneInfo("America/New_York"))
+    hour = local.strftime("%I").lstrip("0") or "12"
+    return (
+        f"{local.strftime('%b')} {local.day}, {local.year} "
+        f"at {hour}:{local.strftime('%M %p')} ET"
+    )

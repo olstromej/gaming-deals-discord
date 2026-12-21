@@ -4,7 +4,7 @@ import json
 from datetime import datetime, timedelta, timezone
 
 from deals_bot.cli import run
-from deals_bot.schedule import deals_due, format_eastern
+from deals_bot.schedule import deals_due, format_eastern, format_sale_end_eastern
 from deals_bot.state import load_state
 from tests.conftest import make_deal
 
@@ -23,6 +23,11 @@ def test_roundup_is_due_after_the_interval():
 def test_eastern_clock_uses_standard_time_in_december():
     moment = datetime(2026, 12, 14, 0, 43, tzinfo=timezone.utc)
     assert format_eastern(moment) == "December 13, 2026 7:43 PM ET"
+
+
+def test_steam_sale_end_format_uses_eastern_time():
+    moment = datetime(2027, 1, 4, 18, 0, tzinfo=timezone.utc)
+    assert format_sale_end_eastern(moment) == "Jan 4, 2027 at 1:00 PM ET"
 
 
 class _QuietClient:
@@ -69,6 +74,6 @@ def test_dry_run_skips_deals_until_the_interval_and_force_shows_them(tmp_path, c
     forced = capsys.readouterr().out
     assert "Showing it because --force-deals" in forced
     assert "Resident Evil 4" in forced
-    assert "Deal roundup" in forced
+    assert "Steam Top Deals" in forced
     assert state.read_text(encoding="utf-8") == before
     assert load_state(state).last_deals_post is not None

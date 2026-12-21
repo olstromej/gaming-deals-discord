@@ -138,9 +138,10 @@ def test_seeded_run_posts_only_new_keys_and_a_deeper_discount_is_new(tmp_path):
     assert len(client.payloads) == 1
     assert client.payloads[0]["allowed_mentions"] == {"parse": []}
     digest = client.payloads[0]["embeds"][0]
-    assert digest["title"] == "Deal roundup"
-    assert "Sale" in digest["description"]
-    assert "90% off" in digest["description"]
+    assert digest["title"] == "Steam Top Deals"
+    assert "[Sale](https://store.steampowered.com/app/1)" in digest["description"]
+    assert "`-90%`" in digest["description"]
+    assert "https://store.steampowered.com/app/1" in digest["description"]
     assert "secret" not in json.dumps(client.payloads)
     assert "steam:5:90:10" in load_state(state).seen
     assert load_state(state).seen["steam:5:75:10"]["seen_at"]
@@ -204,9 +205,12 @@ def test_paid_deals_stay_off_unless_the_flag_is_on():
         discount_percent=100,
         price="Free",
     )
-    assert [deal.title for deal in choose_alerts([paid, free], Config())] == ["Free Game"]
+    assert [deal.title for deal in choose_alerts([paid, free], Config(enable_deals=False))] == [
+        "Free Game"
+    ]
     enabled = choose_alerts([paid, free], Config(enable_deals=True))
     assert {deal.title for deal in enabled} == {"Free Game", "Paid Sale"}
+    assert Config().enable_deals is True
 
 
 def test_enabled_deals_keep_only_the_top_scores_per_platform():
@@ -256,6 +260,85 @@ def test_http_client_retries_429_then_reads_json():
     assert client.get_json("https://example.test/deals") == {"ok": True}
     assert calls["n"] == 2
     assert slept == [2.0]
+
+
+def test_playstation_store_403_is_retried_with_short_backoff():
+    calls = {"n": 0}
+    slept = []
+    url = "https://web.np.playstation.com/api/graphql/v1/op?operationName=categoryGridRetrieve"
+
+    class Response:
+        status = 200
+        headers = {}
+
+        def read(self):
+            return b'{"data": {"ok": true}}'
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def opener(req, timeout=30):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise urllib.error.HTTPError(
+                url,
+                403,
+                "Forbidden",
+                {},
+                io.BytesIO(b"Access Denied"),
+            )
+        return Response()
+
+    client = HttpClient(opener=opener, sleep=slept.append, max_attempts=3)
+    assert client.get_json(url) == {"data": {"ok": True}}
+    assert calls["n"] == 2
+    assert slept == [0.5]
+
+
+def test_playstation_store_403_fails_after_retries_are_exhausted():
+    calls = {"n": 0}
+    slept = []
+    url = "https://web.np.playstation.com/api/graphql/v1/op"
+
+    def opener(req, timeout=30):
+        calls["n"] += 1
+        raise urllib.error.HTTPError(
+            url,
+            403,
+            "Forbidden",
+            {},
+            io.BytesIO(b"Access Denied"),
+        )
+
+    client = HttpClient(opener=opener, sleep=slept.append, max_attempts=3)
+    with pytest.raises(HttpError, match="HTTP 403"):
+        client.get_json(url)
+    assert calls["n"] == 3
+    assert slept == [0.5, 1.0]
+
+
+def test_non_playstation_403_is_not_retried():
+    calls = {"n": 0}
+    slept = []
+
+    def opener(req, timeout=30):
+        calls["n"] += 1
+        raise urllib.error.HTTPError(
+            "https://discord.com/api/webhooks/1/secret",
+            403,
+            "Forbidden",
+            {},
+            io.BytesIO(b"Missing Access"),
+        )
+
+    client = HttpClient(opener=opener, sleep=slept.append, max_attempts=3)
+    with pytest.raises(HttpError, match="HTTP 403"):
+        client.get_json("https://discord.com/api/webhooks/1/secret")
+    assert calls["n"] == 1
+    assert slept == []
 
 
 def test_dotenv_does_not_override_existing_variables(tmp_path, monkeypatch):

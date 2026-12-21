@@ -1,5 +1,5 @@
 {
-  "enable_deals": false,
+  "enable_deals": true,
   "min_discount_percent": 75,
   "min_original_price": 19.99,
   "max_deals_per_platform": 5,

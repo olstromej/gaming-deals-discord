@@ -7,10 +7,23 @@ from deals_bot.schedule import format_sale_end_eastern
 
 ALLOWED_MENTIONS = {"parse": []}
 
-STEAM_COLOR = 0x66C0F4
-PLAYSTATION_COLOR = 0x0070D1
-EPIC_COLOR = 0xF4F4F4
-PSPLUS_COLOR = 0x00439C
+STEAM_COLOR = 0x3C87C6
+PLAYSTATION_COLOR = 0xD22314
+EPIC_COLOR = 0xEDE1C1
+PSPLUS_COLOR = 0xD22314
+
+REDDOT_EMOJI = "<:reddot:1570533045914570853>"
+STAR_EMOJI = "<:star:1570533079636775105>"
+HEADING_PREFIX = f"{REDDOT_EMOJI} "
+HEADING_SUFFIX = f" {STAR_EMOJI}"
+
+# Banner images live in assets/ and are posted by URL. Keep both URLs here.
+BANNER_FREE_URL = (
+    "https://raw.githubusercontent.com/olstromej/gaming-deals-discord/main/assets/banner-free.png"
+)
+BANNER_PAID_URL = (
+    "https://raw.githubusercontent.com/olstromej/gaming-deals-discord/main/assets/banner-paid.png"
+)
 
 # Discord embed limits. Stay under them even if a title is unusually long.
 EMBED_TITLE_LIMIT = 256
@@ -22,6 +35,33 @@ MAX_EMBEDS_PER_MESSAGE = 10
 _PSPLUS_LINE = re.compile(
     r"^[•\-\*]\s*(?P<title>.+?)\s*\((?P<platform>[^)]+)\)\s*$"
 )
+
+
+def store_heading(name: str) -> str:
+    """Wrap a store heading in the server emojis, truncating only the inner text."""
+
+    budget = EMBED_TITLE_LIMIT - len(HEADING_PREFIX) - len(HEADING_SUFFIX)
+    inner = name[: max(0, budget)]
+    return f"{HEADING_PREFIX}{inner}{HEADING_SUFFIX}"
+
+
+def truncate_heading(title: str) -> str:
+    """Keep emoji markup intact when a wrapped heading has to be shortened."""
+
+    if (
+        title.startswith(HEADING_PREFIX)
+        and title.endswith(HEADING_SUFFIX)
+        and len(title) >= len(HEADING_PREFIX) + len(HEADING_SUFFIX)
+    ):
+        inner = title[len(HEADING_PREFIX) : len(title) - len(HEADING_SUFFIX)]
+        return store_heading(inner)
+    return title[:EMBED_TITLE_LIMIT]
+
+
+def banner_embed(url: str) -> dict:
+    """Image-only embed. No title, description, or color."""
+
+    return {"image": {"url": url}}
 
 
 def _escape_markdown(text: str) -> str:
@@ -174,7 +214,7 @@ def steam_top_deals_embed(deals: list[Deal]) -> dict:
     else:
         footer = "Steam"
     return _paid_embed(
-        title="Steam Top Deals",
+        title=store_heading("Steam Top Deals"),
         description="\n\n".join(blocks),
         color=STEAM_COLOR,
         footer=footer,
@@ -189,7 +229,7 @@ def playstation_top_deals_embed(deals: list[Deal]) -> dict:
         for deal in deals
     ]
     return _paid_embed(
-        title="PlayStation 5 Top Deals",
+        title=store_heading("PlayStation 5 Top Deals"),
         description="\n\n".join(blocks),
         color=PLAYSTATION_COLOR,
         footer="PlayStation Store (US · PS5)",
@@ -218,7 +258,7 @@ def epic_top_deals_embed(deals: list[Deal]) -> dict:
         for deal in deals
     ]
     return _paid_embed(
-        title="Epic Top Deals",
+        title=store_heading("Epic Top Deals"),
         description="\n\n".join(blocks),
         color=EPIC_COLOR,
         footer=_epic_paid_footer(deals, shared_end),
@@ -227,7 +267,7 @@ def epic_top_deals_embed(deals: list[Deal]) -> dict:
 
 def _paid_embed(*, title: str, description: str, color: int, footer: str) -> dict:
     return {
-        "title": title[:EMBED_TITLE_LIMIT],
+        "title": truncate_heading(title),
         "description": description[:EMBED_DESCRIPTION_LIMIT],
         "color": color,
         "footer": {"text": footer[:EMBED_FOOTER_LIMIT]},
@@ -243,7 +283,7 @@ def _list_embed(
     url: str | None = None,
 ) -> dict:
     embed = {
-        "title": title[:EMBED_TITLE_LIMIT],
+        "title": truncate_heading(title),
         "description": description,
         "color": color,
         "footer": {"text": footer[:EMBED_FOOTER_LIMIT]},
@@ -273,15 +313,15 @@ def paid_roundup_embeds(deals: list[Deal]) -> list[dict]:
 
 def _free_store_meta(deal: Deal) -> tuple[str, str, int, str]:
     if deal.source == "epic":
-        return "Epic Free Games", "Epic Games Store", EPIC_COLOR, "Epic Games Store US"
+        return store_heading("Epic Free Games"), "Epic Games Store", EPIC_COLOR, "Epic Games Store US"
     if deal.source == "ps_store":
         return (
-            "PlayStation Free Games",
+            store_heading("PlayStation Free Games"),
             "PlayStation Store",
             PLAYSTATION_COLOR,
             "PlayStation Store US",
         )
-    return "Steam Free Games", "Steam", STEAM_COLOR, "Steam"
+    return store_heading("Steam Free Games"), "Steam", STEAM_COLOR, "Steam"
 
 
 def free_metadata_line(deal: Deal, *, include_end: bool) -> str:
@@ -399,7 +439,7 @@ def psplus_embed(deal: Deal) -> dict:
     elif deal.ends_at is not None:
         footer = f"{footer} · Ends {format_sale_end_eastern(deal.ends_at)}"
     return _list_embed(
-        title=deal.title,
+        title=store_heading(deal.title),
         description="\n\n".join(blocks),
         color=PSPLUS_COLOR,
         footer=footer,
@@ -429,11 +469,13 @@ def _fit_embeds(embeds: list[dict]) -> list[dict]:
     fitted = []
     for embed in embeds:
         copy = dict(embed)
-        copy["title"] = str(copy.get("title") or "")[:EMBED_TITLE_LIMIT]
+        if copy.get("title"):
+            copy["title"] = truncate_heading(str(copy.get("title") or ""))
         copy["description"] = str(copy.get("description") or "")[:EMBED_DESCRIPTION_LIMIT]
-        footer = dict(copy.get("footer") or {})
-        footer["text"] = str(footer.get("text") or "")[:EMBED_FOOTER_LIMIT]
-        copy["footer"] = footer
+        if copy.get("footer"):
+            footer = dict(copy.get("footer") or {})
+            footer["text"] = str(footer.get("text") or "")[:EMBED_FOOTER_LIMIT]
+            copy["footer"] = footer
         fitted.append(copy)
     overflow = sum(_embed_char_count(embed) for embed in fitted) - MESSAGE_EMBED_CHAR_LIMIT
     if overflow <= 0:
@@ -450,19 +492,30 @@ def _fit_embeds(embeds: list[dict]) -> list[dict]:
     return fitted
 
 
+def _message_embed_limit(batch_size: int) -> int:
+    return max(1, min(MAX_EMBEDS_PER_MESSAGE, batch_size))
+
+
 def _chunk_payloads(
     items: list[tuple[dict, list[Deal]]],
     batch_size: int,
+    *,
+    banner_url: str | None = None,
 ) -> list[tuple[dict, list[Deal]]]:
-    size = max(1, min(MAX_EMBEDS_PER_MESSAGE, batch_size))
+    size = _message_embed_limit(batch_size)
     batches: list[tuple[dict, list[Deal]]] = []
     embeds: list[dict] = []
     deals: list[Deal] = []
     chars = 0
+    first_message = True
     for embed, chunk in items:
         embed_chars = _embed_char_count(embed)
+        # The first free-game message reserves one slot for the banner.
+        limit = size
+        if first_message and banner_url:
+            limit = size - 1 if size > 1 else 1
         if embeds and (
-            len(embeds) >= size or chars + embed_chars > MESSAGE_EMBED_CHAR_LIMIT
+            len(embeds) >= limit or chars + embed_chars > MESSAGE_EMBED_CHAR_LIMIT
         ):
             batches.append(
                 (
@@ -476,6 +529,7 @@ def _chunk_payloads(
             embeds = []
             deals = []
             chars = 0
+            first_message = False
         embeds.append(embed)
         deals.extend(chunk)
         chars += embed_chars
@@ -489,7 +543,27 @@ def _chunk_payloads(
                 deals,
             )
         )
+    if banner_url:
+        batches = _prepend_banner(batches, banner_url)
     return batches
+
+
+def _prepend_banner(
+    batches: list[tuple[dict, list[Deal]]],
+    banner_url: str,
+) -> list[tuple[dict, list[Deal]]]:
+    """Put the banner on the first message only. Never emit a banner by itself."""
+
+    if not batches:
+        return batches
+    payload, chunk = batches[0]
+    embeds = list(payload.get("embeds") or [])
+    if not embeds:
+        return batches
+    banner = banner_embed(banner_url)
+    updated = dict(payload)
+    updated["embeds"] = [banner, *embeds]
+    return [(updated, chunk), *batches[1:]]
 
 
 def _free_items(deals: list[Deal]) -> list[tuple[dict, list[Deal]]]:
@@ -518,18 +592,19 @@ def alert_batches(deals: list[Deal], batch_size: int) -> list[tuple[dict, list[D
 
     others = [deal for deal in deals if deal.kind != "deal"]
     paid = [deal for deal in deals if deal.kind == "deal"]
-    batches = _chunk_payloads(_free_items(others), batch_size)
+    batches = _chunk_payloads(
+        _free_items(others),
+        batch_size,
+        banner_url=BANNER_FREE_URL,
+    )
     paid_embeds = paid_roundup_embeds(paid)
     if paid_embeds:
-        batches.append(
-            (
-                {
-                    "embeds": paid_embeds,
-                    "allowed_mentions": dict(ALLOWED_MENTIONS),
-                },
-                paid,
-            )
-        )
+        paid_payload = {
+            "embeds": paid_embeds,
+            "allowed_mentions": dict(ALLOWED_MENTIONS),
+        }
+        paid_batches = _prepend_banner([(paid_payload, paid)], BANNER_PAID_URL)
+        batches.extend(paid_batches)
     return batches
 
 
@@ -539,30 +614,41 @@ def message_payloads(deals: list[Deal], batch_size: int) -> list[dict]:
     return [payload for payload, _chunk in alert_batches(deals, batch_size)]
 
 
-def _render_embeds(embeds: list[dict]) -> str:
-    sections: list[str] = []
-    for embed in embeds:
-        sections.append(f"[{embed['title']}]")
-        sections.append(embed.get("description") or "")
-        footer = (embed.get("footer") or {}).get("text")
-        if footer:
-            sections.append(footer)
-    return "\n".join(sections)
+def _render_embed(embed: dict) -> list[str]:
+    """Turn one embed into dry-run lines. Banner embeds have no title."""
 
-
-def _roundup_sections(deals: list[Deal]) -> list[str]:
     sections: list[str] = []
-    for embed in paid_roundup_embeds(deals):
-        sections.append(f"[{embed['title']}]")
-        sections.append(embed.get("description") or "")
-        footer = (embed.get("footer") or {}).get("text")
-        if footer:
-            sections.append(footer)
+    title = embed.get("title")
+    image = embed.get("image") if isinstance(embed.get("image"), dict) else {}
+    image_url = image.get("url") if isinstance(image, dict) else None
+    if title:
+        sections.append(f"[{title}]")
+    elif image_url:
+        sections.append(f"[banner] {image_url}")
+    description = embed.get("description") or ""
+    if description:
+        sections.append(description)
+    footer = embed.get("footer") if isinstance(embed.get("footer"), dict) else {}
+    footer_text = footer.get("text") if isinstance(footer, dict) else None
+    if footer_text:
+        sections.append(footer_text)
     return sections
 
 
+def _render_embeds(embeds: list[dict]) -> str:
+    sections: list[str] = []
+    for embed in embeds:
+        sections.extend(_render_embed(embed))
+    return "\n".join(sections)
+
+
 def render_roundup(deals: list[Deal]) -> str:
-    return "\n".join(_roundup_sections(deals))
+    paid = [deal for deal in deals if deal.kind == "deal"]
+    chunks = [
+        _render_embeds(payload.get("embeds") or [])
+        for payload, _chunk in alert_batches(paid, MAX_EMBEDS_PER_MESSAGE)
+    ]
+    return "\n\n".join(chunk for chunk in chunks if chunk)
 
 
 def render_steam_digest(deals: list[Deal]) -> str:

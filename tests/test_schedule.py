@@ -145,10 +145,10 @@ def test_roundup_is_skipped_before_72_hours_and_free_alerts_still_post(tmp_path)
         for embed in payload.get("embeds", [])
     ]
     descriptions = json.dumps(client.payloads)
-    assert "Steam Free Games" in titles
+    assert any(title and "Steam Free Games" in title for title in titles)
     assert "Free Weekend Game" in descriptions
-    assert "PlayStation Plus Essential — December 2026" in titles
-    assert "Steam Top Deals" not in titles
+    assert any(title and "PlayStation Plus Essential — December 2026" in title for title in titles)
+    assert not any(title and "Steam Top Deals" in title for title in titles)
     assert "Resident Evil 4" not in json.dumps(client.payloads)
     loaded = load_state(state)
     assert "steam:9:100:0" in loaded.seen
@@ -169,8 +169,8 @@ def test_roundup_posts_after_72_hours(tmp_path):
     assert run(["--state", str(state)], env, client, lambda config, client: [paid]) == 0
 
     assert len(client.payloads) == 1
-    digest = client.payloads[0]["embeds"][0]
-    assert digest["title"] == "Steam Top Deals"
+    digest = client.payloads[0]["embeds"][1]
+    assert digest["title"] and "Steam Top Deals" in digest["title"]
     assert "Resident Evil 4" in digest["description"]
     loaded = load_state(state)
     assert "steam-deal:2050650:1" in loaded.seen

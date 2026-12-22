@@ -150,8 +150,8 @@ def test_same_epic_sale_does_not_post_twice_and_a_new_window_can(tmp_path):
     assert client.payloads == []
     assert run(["--state", str(state)], env, client, lambda config, client: [later]) == 0
     assert len(client.payloads) == 1
-    embed = client.payloads[0]["embeds"][0]
-    assert embed["title"] == "Epic Top Deals"
+    embed = client.payloads[0]["embeds"][1]
+    assert embed["title"] and "Epic Top Deals" in embed["title"]
     seen = load_state(state).seen
     assert first.key in seen
     assert later.key in seen

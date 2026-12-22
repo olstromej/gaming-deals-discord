@@ -10,7 +10,7 @@ from deals_bot.collect import collect_deals
 from deals_bot.config import Config
 from deals_bot.errors import DealsError
 from deals_bot.filtering import choose_alerts
-from deals_bot.format import message_payloads, paid_roundup_embeds, render_alerts
+from deals_bot.format import message_payloads, paid_roundup_embeds, render_alerts, store_heading
 from deals_bot.sources.epic import epic_free_games_url, parse_free_promotions, parse_top_sellers
 from deals_bot.state import load_state
 from tests.conftest import load_json, make_deal
@@ -110,20 +110,21 @@ def test_malformed_payloads_raise_a_source_error():
 
 def test_epic_alerts_use_the_compact_store_list_and_stay_out_of_paid_picks():
     deal = parse_free_promotions(load_json("epic_free_promotions.json"), now=ACTIVE_NOW)[0]
-    embed = message_payloads([deal], batch_size=10)[0]["embeds"][0]
-    assert embed["title"] == "Epic Free Games"
+    embeds = message_payloads([deal], batch_size=10)[0]["embeds"]
+    embed = embeds[1]
+    assert embed["title"] == store_heading("Epic Free Games")
     assert embed["footer"]["text"] == "Epic Games Store US · Ends Dec 22, 2026 at 11:00 AM ET"
     assert "image" not in embed
     assert "fields" not in embed
     assert "[Demonic Mahjong](https://store.epicgames.com/en-US/p/demonic-mahjong-b2778d)" in embed["description"]
     assert "**Free**" in embed["description"]
     text = render_alerts([deal])
-    assert "[Epic Free Games]" in text
+    assert f"[{store_heading('Epic Free Games')}]" in text
     paid = make_deal(title="Paid Steam Sale")
     chosen = choose_alerts([deal, paid], Config(enable_deals=True))
     assert [item.title for item in chosen if item.kind == "free_to_keep"] == ["Demonic Mahjong"]
     assert paid_roundup_embeds([item for item in chosen if item.kind == "deal"])[0]["title"] == (
-        "Steam Top Deals"
+        store_heading("Steam Top Deals")
     )
     assert all(item.source != "epic" or item.kind == "free_to_keep" for item in chosen)
 
@@ -155,8 +156,8 @@ def test_same_giveaway_window_does_not_post_twice_and_a_new_window_can(tmp_path,
 
     assert run(["--state", str(state)], env, client, lambda config, client: [later]) == 0
     assert len(client.payloads) == 1
-    embed = client.payloads[0]["embeds"][0]
-    assert embed["title"] == "Epic Free Games"
+    embed = client.payloads[0]["embeds"][1]
+    assert embed["title"] == store_heading("Epic Free Games")
     assert "Demonic Mahjong" in embed["description"]
     assert embed["footer"]["text"].startswith("Epic Games Store US")
     seen = load_state(state).seen
@@ -229,7 +230,7 @@ def test_dry_run_lists_epic_free_games_without_writing_state(tmp_path, capsys):
     assert run(["--dry-run", "--state", str(state)], {}, _QuietClient(), lambda config, client: [deal]) == 0
     out = capsys.readouterr().out
     assert "Epic Games Store free to keep: 1" in out
-    assert "[Epic Free Games]" in out
+    assert f"[{store_heading('Epic Free Games')}]" in out
     assert "Demonic Mahjong" in out
     assert "Dec 22, 2026 at 11:00 AM ET" in out
     assert not state.exists()

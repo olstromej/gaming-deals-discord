@@ -10,6 +10,7 @@ from deals_bot.cli import run
 from deals_bot.config import Config
 from deals_bot.filtering import choose_alerts
 from deals_bot.errors import DealsError, HttpError
+from deals_bot.format import BANNER_FREE_URL, BANNER_PAID_URL, store_heading
 from deals_bot.http_client import HttpClient
 from deals_bot.state import load_state
 from tests.conftest import make_deal
@@ -106,7 +107,8 @@ def test_dry_run_prints_items_without_saving_or_posting(tmp_path, capsys):
     assert run(["--dry-run", "--state", str(state)], {}, client, _fetch([deal])) == 0
     out = capsys.readouterr().out
     assert "Visible Deal" in out
-    assert "[Steam Free Games]" in out
+    assert f"[banner] {BANNER_FREE_URL}" in out
+    assert f"[{store_heading('Steam Free Games')}]" in out
     assert "https://store.steampowered.com/app/9" in out
     assert "Would post 1 message" in out
     assert "has not been seeded" in out
@@ -137,8 +139,9 @@ def test_seeded_run_posts_only_new_keys_and_a_deeper_discount_is_new(tmp_path):
     assert run(["--state", str(state), "--max-deals", "10"], env, client, _fetch([original, deeper])) == 0
     assert len(client.payloads) == 1
     assert client.payloads[0]["allowed_mentions"] == {"parse": []}
-    digest = client.payloads[0]["embeds"][0]
-    assert digest["title"] == "Steam Top Deals"
+    assert client.payloads[0]["embeds"][0] == {"image": {"url": BANNER_PAID_URL}}
+    digest = client.payloads[0]["embeds"][1]
+    assert digest["title"] == store_heading("Steam Top Deals")
     assert "[Sale](https://store.steampowered.com/app/1)" in digest["description"]
     assert "`-90%`" in digest["description"]
     assert "https://store.steampowered.com/app/1" in digest["description"]

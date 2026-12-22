@@ -98,12 +98,15 @@ def _load_messages(raw: object, path: Path) -> dict[str, dict]:
         deals = value.get("deals") or []
         if not isinstance(deals, list):
             raise DealsError(f"State file has an unexpected shape: {path}")
-        messages[key] = {
+        record = {
             "id": str(value.get("id") or key),
             "posted_at": str(value.get("posted_at") or ""),
             "banner_url": value.get("banner_url") or None,
             "deals": [deal for deal in deals if isinstance(deal, dict)],
         }
+        if "paid_layout" in value:
+            record["paid_layout"] = value.get("paid_layout")
+        messages[key] = record
     return messages
 
 

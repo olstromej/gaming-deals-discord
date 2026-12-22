@@ -6,12 +6,15 @@ from urllib.parse import parse_qs, urlparse
 
 from deals_bot.config import Config
 from deals_bot.filtering import passes_discount
+from deals_bot.filtering import AlertSelection
 from deals_bot.sources.playstation import (
+    enrich_playstation_sale_ends,
     parse_deal_products,
     parse_psplus_feed,
     ps_deals_url,
     ps_headers,
 )
+from tests.test_cleanup import CleanupClient, _ps
 from tests.conftest import FIXTURES, load_json
 
 
@@ -145,3 +148,22 @@ def test_store_product_priced_at_zero_is_free_to_keep():
     assert deals[0].kind == "free_to_keep"
     assert deals[0].price_line == "Free (was $69.99, 100% off)"
     assert deals[0].key.endswith(":100")
+
+
+def test_selected_playstation_deals_read_the_product_page_end_without_changing_the_key():
+    deal = _ps()
+    html = (FIXTURES / "ps_product_offer.html").read_bytes()
+    client = CleanupClient(ps_html=html)
+    enriched = enrich_playstation_sale_ends(client, AlertSelection([deal], []), Config())
+    assert len(enriched) == 1
+    assert enriched[0].key == deal.key
+    assert enriched[0].ends_at is not None
+    assert enriched[0].ends_at.strftime("%Y-%m-%dT%H:%M:%SZ") == "2027-01-09T07:59:00Z"
+
+    missing = enrich_playstation_sale_ends(
+        CleanupClient(ps_html=b"<html>no offers here</html>"),
+        AlertSelection([deal], []),
+        Config(),
+    )
+    assert missing[0].ends_at is None
+    assert missing[0].key == deal.key

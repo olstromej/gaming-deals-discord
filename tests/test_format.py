@@ -164,12 +164,13 @@ def test_paid_deals_use_masked_markdown_title_links_instead_of_bare_urls():
         assert url not in without_links
         assert "https://" not in without_links
     assert "[Cyberpunk 2077](https://store.steampowered.com/app/1091500) — **$17.99** ~~$59.99~~ `-70%`" in steam_text
-    assert "89% Very Positive (409k) · #8 Top Seller" in steam_text
+    assert "89% Very Positive (409k) · #8 Top Seller · Ends Jan 4, 2027 at 1:00 PM ET" in steam_text
     assert "Deals Rank #25" in ps_text
+    assert embeds[0]["footer"]["text"] == "Steam"
     assert embeds[1]["footer"]["text"] == "PlayStation Store (US · PS5)"
 
 
-def test_shared_steam_end_time_moves_to_the_footer():
+def test_shared_steam_end_time_stays_on_each_deal_line():
     first = _steam_deal(key="steam-deal:1:1", title="Cyberpunk 2077")
     second = _steam_deal(
         key="steam-deal:2:1",
@@ -183,9 +184,9 @@ def test_shared_steam_end_time_moves_to_the_footer():
         percent_positive=92,
     )
     embed = paid_roundup_embeds([first, second])[0]
-    assert embed["footer"]["text"] == "Steam · All 2 end Jan 4, 2027 at 1:00 PM ET"
-    assert "Ends " not in embed["description"]
-    assert "Jan 4, 2027" not in embed["description"]
+    assert embed["footer"]["text"] == "Steam"
+    assert embed["description"].count("Ends Jan 4, 2027 at 1:00 PM ET") == 2
+    assert "All 2 end" not in embed["footer"]["text"]
 
 
 def test_mixed_steam_end_times_stay_on_each_metadata_line():
@@ -385,6 +386,51 @@ def test_long_free_lists_split_without_dropping_games():
     assert total > 0
 
 
+def test_paid_deals_show_each_store_end_date_on_the_line_under_the_game():
+    steam = _steam_deal()
+    playstation = _ps_deal(
+        title="It Takes Two PS4™ & PS5™",
+        popularity=27,
+        ends_at=datetime(2027, 1, 9, 7, 59, tzinfo=timezone.utc),
+        url="https://store.playstation.com/en-us/product/UP0006-PPSA02342_00-ITTAKESTWORETAIL",
+        price="$7.99",
+        original_price="$39.99",
+        discount_percent=80,
+    )
+    epic = make_deal(
+        kind="deal",
+        source="epic",
+        platform="Epic Games Store",
+        title="Hello Neighbor",
+        price="$5.99",
+        original_price="$29.99",
+        discount_percent=80,
+        url="https://store.epicgames.com/en-US/p/hello-neighbor",
+        popularity=9,
+        ends_at=datetime(2027, 1, 4, 18, 0, tzinfo=timezone.utc),
+        review_label=None,
+        review_count=None,
+    )
+    embeds = paid_roundup_embeds([steam, playstation, epic])
+    steam_text = embeds[0]["description"]
+    ps_text = embeds[1]["description"]
+    epic_text = embeds[2]["description"]
+    assert "89% Very Positive (409k) · #8 Top Seller · Ends Jan 4, 2027 at 1:00 PM ET" in steam_text
+    assert "Deals Rank #27 · Ends Jan 9, 2027 at 2:59 AM ET" in ps_text
+    assert "#9 Top Seller · Ends Jan 4, 2027 at 1:00 PM ET" in epic_text
+    assert embeds[0]["footer"]["text"] == "Steam"
+    assert "All " not in embeds[0]["footer"]["text"]
+    assert embeds[2]["footer"]["text"] == "Epic Games Store US"
+
+
+def test_playstation_paid_deal_omits_an_end_date_that_could_not_be_read():
+    deal = _ps_deal(ends_at=None, popularity=27)
+    embed = paid_roundup_embeds([deal])[0]
+    assert "Deals Rank #27" in embed["description"]
+    assert "Ends " not in embed["description"]
+    assert "Jan " not in embed["description"]
+
+
 def test_epic_paid_roundup_uses_its_own_embed():
     deal = make_deal(
         kind="deal",
@@ -406,11 +452,12 @@ def test_epic_paid_roundup_uses_its_own_embed():
     assert embed["color"] == EPIC_COLOR == 0xEDE1C1
     assert "image" not in embed
     assert "[Cyberpunk 2077](https://store.epicgames.com/en-US/p/cyberpunk-2077) — **$17.99** ~~$59.99~~ `-70%`" in embed["description"]
-    assert "#6 Top Seller" in embed["description"]
-    assert embed["footer"]["text"] == "Epic Games Store US · Ends Jan 7, 2027 at 11:00 AM ET"
+    assert "#6 Top Seller · Ends Jan 7, 2027 at 11:00 AM ET" in embed["description"]
+    assert embed["footer"]["text"] == "Epic Games Store US"
 
 
 def test_paid_embeds_stay_within_discord_limits():
+    ends = datetime(2027, 1, 9, 7, 59, tzinfo=timezone.utc)
     deals = [
         _steam_deal(
             key=f"steam-deal:{index}:1",
@@ -425,6 +472,22 @@ def test_paid_embeds_stay_within_discord_limits():
             title=f"PlayStation Game {index} " + ("Y" * 80),
             url=f"https://store.playstation.com/en-us/product/{index}",
             popularity=20 + index,
+            ends_at=ends,
+        )
+        for index in range(3)
+    )
+    deals.extend(
+        make_deal(
+            kind="deal",
+            source="epic",
+            platform="Epic Games Store",
+            key=f"epic-deal:{index}",
+            title=f"Epic Game {index} " + ("Z" * 80),
+            url=f"https://store.epicgames.com/en-US/p/epic-{index}",
+            popularity=index + 1,
+            ends_at=datetime(2027, 1, 4, 18, 0, tzinfo=timezone.utc),
+            review_label=None,
+            review_count=None,
         )
         for index in range(3)
     )
@@ -441,10 +504,14 @@ def test_paid_embeds_stay_within_discord_limits():
     payload = message_payloads(deals, 10)[0]
     assert len(payload["embeds"]) <= 10
     assert payload["embeds"][0] == {"image": {"url": BANNER_PAID_URL}}
+    message_chars = sum(_embed_chars(embed) for embed in payload["embeds"])
+    assert message_chars <= 6000
     rendered = render_roundup(deals)
     assert f"[banner] {BANNER_PAID_URL}" in rendered
     assert "Steam Top Deals" in rendered
     assert "PlayStation 5 Top Deals" in rendered
+    assert "Epic Top Deals" in rendered
+    assert "Ends Jan 9, 2027 at 2:59 AM ET" in rendered
 
 
 def _embed_chars(embed):

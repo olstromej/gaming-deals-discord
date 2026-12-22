@@ -17,6 +17,7 @@ from deals_bot.format import alert_batches, message_payloads, render_alerts, ren
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
 from deals_bot.schedule import deals_due, format_eastern, full_check_due
+from deals_bot.sources.playstation import enrich_playstation_sale_ends
 from deals_bot.sources.steam import enrich_steam_sale_ends
 from deals_bot.state import load_state, save_state
 from deals_bot.tracking import banner_url_from_payload, track_message
@@ -206,6 +207,7 @@ def run(
     deals = choose_alerts(scanned, config)
     if config.enable_deals:
         deals = enrich_steam_sale_ends(client, deals, config)
+        deals = enrich_playstation_sale_ends(client, deals, config)
     print(_summary(deals, deals_enabled=config.enable_deals), file=sys.stderr)
 
     if args.seed:
@@ -318,6 +320,7 @@ def run(
                             posting_paid,
                             banner_url=banner_url_from_payload(payload),
                             posted_at=stamp,
+                            paid_layout=2,
                         )
                     ],
                 )

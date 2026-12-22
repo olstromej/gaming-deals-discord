@@ -4,13 +4,15 @@ import json
 import re
 import sys
 import urllib.parse
+from dataclasses import replace
 from datetime import date
 from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree
 
 from deals_bot.config import Config
 from deals_bot.errors import DealsError
-from deals_bot.filtering import passes_discount, playstation_notable_score
+from deals_bot.expiry import lookup_offer_end
+from deals_bot.filtering import AlertSelection, passes_discount, playstation_notable_score
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
 from deals_bot.prices import price_to_cents
@@ -526,3 +528,30 @@ def fetch_ps_deals(client: HttpClient, config: Config) -> list[Deal]:
         file=sys.stderr,
     )
     return deals
+
+
+def enrich_playstation_sale_ends(client: HttpClient, selection, config: Config):
+    """Attach product-page sale ends for the few selected PlayStation paid deals.
+
+    The deals grid has no end time. A failed lookup leaves the date off. The
+    seen key is unchanged, so a deal that already posted does not look new.
+    """
+
+    updated = []
+    changed = False
+    for deal in selection:
+        if deal.kind != "deal" or deal.source != "ps_store" or deal.ends_at is not None:
+            updated.append(deal)
+            continue
+        ends_at = lookup_offer_end(deal, client, config)
+        if ends_at is None:
+            updated.append(deal)
+            continue
+        updated.append(replace(deal, ends_at=ends_at))
+        changed = True
+    if not changed:
+        return selection
+    notes = list(getattr(selection, "notes", []))
+    if isinstance(selection, AlertSelection):
+        return AlertSelection(updated, notes)
+    return updated

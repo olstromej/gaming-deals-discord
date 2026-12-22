@@ -223,26 +223,6 @@
           "popularity": 27
         },
         {
-          "key": "psn:UP0082-PPSA08666_00-0783148264580163:85",
-          "external_id": "UP0082-PPSA08666_00-0783148264580163",
-          "title": "FINAL FANTASY VII REBIRTH",
-          "platform": "PlayStation 5",
-          "source": "ps_store",
-          "kind": "deal",
-          "price": "$7.49",
-          "original_price": "$49.99",
-          "discount_percent": 85,
-          "ends_at": null,
-          "ends_label": null,
-          "url": "https://store.playstation.com/en-us/product/UP0082-PPSA08666_00-0783148264580163",
-          "blurb": "",
-          "original_price_cents": null,
-          "review_count": null,
-          "review_label": null,
-          "percent_positive": null,
-          "popularity": 24
-        },
-        {
           "key": "psn:UP0006-PPSA02342_00-ITTAKESTWORETAIL:80",
           "external_id": "UP0006-PPSA02342_00-ITTAKESTWORETAIL",
           "title": "It Takes Two PS4\u2122 & PS5\u2122",

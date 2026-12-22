@@ -1,15 +1,12 @@
-"""Send, read, edit, and delete embeds through a webhook or a bot token."""
+"""Send, read, and edit embeds through a webhook or a bot token."""
 
 import json
 import os
 import re
 import urllib.parse
 
-from deals_bot.errors import DealsError, HttpError, PartialDelivery
-from deals_bot.format import alert_batches
+from deals_bot.errors import DealsError
 from deals_bot.http_client import HttpClient
-from deals_bot.models import Deal
-from deals_bot.tracking import banner_url_from_payload, track_message
 
 
 MESSAGE_ID = re.compile(r"^\d{17,20}$")
@@ -158,69 +155,6 @@ def edit_message(
     client.patch_json(url, payload, headers=headers)
 
 
-def delete_message(
-    client: HttpClient,
-    message_id: str,
-    *,
-    env: dict[str, str] | None = None,
-) -> None:
-    env = env if env is not None else os.environ
-    url, headers = _message_url(env, message_id)
-    if not hasattr(client, "delete"):
-        raise DealsError("This HTTP client cannot delete Discord messages")
-    client.delete(url, headers=headers)
-
-
 def is_missing_message(exc: BaseException) -> bool:
     text = str(exc)
-    return "HTTP 404" in text
-
-
-def deliver(
-    client: HttpClient,
-    deals: list[Deal],
-    *,
-    batch_size: int,
-    pause_seconds: float,
-    env: dict[str, str] | None = None,
-    posted_at: str | None = None,
-) -> tuple[int, list[dict]]:
-    """Post deals in batches. Returns accepted deal count and tracked messages.
-
-    A failure after at least one accepted batch raises PartialDelivery so the
-    caller can remember those deals and avoid sending them again.
-    """
-
-    batches = alert_batches(deals, batch_size)
-    if not batches:
-        return 0, []
-    env = env if env is not None else os.environ
-    url, headers = _destination(env)
-    if _using_webhook(env):
-        url = _with_query(url, wait="true")
-    sent_deals = []
-    sent_messages: list[dict] = []
-    stamp = posted_at or ""
-    try:
-        for index, (payload, chunk) in enumerate(batches):
-            response = client.post_json(url, payload, headers=headers)
-            sent_deals.extend(chunk)
-            message_id = _message_id_from(response)
-            if message_id:
-                sent_messages.append(
-                    track_message(
-                        message_id,
-                        chunk,
-                        banner_url=banner_url_from_payload(payload),
-                        posted_at=stamp,
-                    )
-                )
-            if index != len(batches) - 1:
-                client.pause(pause_seconds)
-    except (HttpError, DealsError) as exc:
-        if sent_deals:
-            raise PartialDelivery(
-                len(sent_deals), str(exc), sent_deals, sent_messages
-            ) from exc
-        raise
-    return len(sent_deals), sent_messages
+    return "HTTP 404" in text or "Unknown Message" in text

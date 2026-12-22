@@ -31,6 +31,7 @@ EMBED_DESCRIPTION_LIMIT = 4096
 EMBED_FOOTER_LIMIT = 2048
 MESSAGE_EMBED_CHAR_LIMIT = 6000
 MAX_EMBEDS_PER_MESSAGE = 10
+NOTHING_ON_OFFER = "Nothing is on offer right now."
 
 _PSPLUS_LINE = re.compile(
     r"^[•\-\*]\s*(?P<title>.+?)\s*\((?P<platform>[^)]+)\)\s*$"
@@ -302,7 +303,7 @@ def paid_roundup_embeds(deals: list[Deal]) -> list[dict]:
         embeds.append(playstation_top_deals_embed(playstation))
     if epic:
         embeds.append(epic_top_deals_embed(epic))
-    return _fit_embeds(embeds)
+    return embeds
 
 
 def _free_store_meta(deal: Deal) -> tuple[str, str, int, str]:
@@ -457,109 +458,6 @@ def _embed_char_count(embed: dict) -> int:
     return total
 
 
-def _fit_embeds(embeds: list[dict]) -> list[dict]:
-    """Keep a paid roundup inside Discord's per-embed and per-message limits."""
-
-    fitted = []
-    for embed in embeds:
-        copy = dict(embed)
-        if copy.get("title"):
-            copy["title"] = truncate_heading(str(copy.get("title") or ""))
-        copy["description"] = str(copy.get("description") or "")[:EMBED_DESCRIPTION_LIMIT]
-        if copy.get("footer"):
-            footer = dict(copy.get("footer") or {})
-            footer["text"] = str(footer.get("text") or "")[:EMBED_FOOTER_LIMIT]
-            copy["footer"] = footer
-        fitted.append(copy)
-    overflow = sum(_embed_char_count(embed) for embed in fitted) - MESSAGE_EMBED_CHAR_LIMIT
-    if overflow <= 0:
-        return fitted
-    for embed in reversed(fitted):
-        description = embed.get("description") or ""
-        if not description:
-            continue
-        trim = min(len(description), overflow)
-        embed["description"] = description[: len(description) - trim]
-        overflow -= trim
-        if overflow <= 0:
-            break
-    return fitted
-
-
-def _message_embed_limit(batch_size: int) -> int:
-    return max(1, min(MAX_EMBEDS_PER_MESSAGE, batch_size))
-
-
-def _chunk_payloads(
-    items: list[tuple[dict, list[Deal]]],
-    batch_size: int,
-    *,
-    banner_url: str | None = None,
-) -> list[tuple[dict, list[Deal]]]:
-    size = _message_embed_limit(batch_size)
-    batches: list[tuple[dict, list[Deal]]] = []
-    embeds: list[dict] = []
-    deals: list[Deal] = []
-    chars = 0
-    first_message = True
-    for embed, chunk in items:
-        embed_chars = _embed_char_count(embed)
-        # The first free-game message reserves one slot for the banner.
-        limit = size
-        if first_message and banner_url:
-            limit = size - 1 if size > 1 else 1
-        if embeds and (
-            len(embeds) >= limit or chars + embed_chars > MESSAGE_EMBED_CHAR_LIMIT
-        ):
-            batches.append(
-                (
-                    {
-                        "embeds": embeds,
-                        "allowed_mentions": dict(ALLOWED_MENTIONS),
-                    },
-                    deals,
-                )
-            )
-            embeds = []
-            deals = []
-            chars = 0
-            first_message = False
-        embeds.append(embed)
-        deals.extend(chunk)
-        chars += embed_chars
-    if embeds:
-        batches.append(
-            (
-                {
-                    "embeds": embeds,
-                    "allowed_mentions": dict(ALLOWED_MENTIONS),
-                },
-                deals,
-            )
-        )
-    if banner_url:
-        batches = _prepend_banner(batches, banner_url)
-    return batches
-
-
-def _prepend_banner(
-    batches: list[tuple[dict, list[Deal]]],
-    banner_url: str,
-) -> list[tuple[dict, list[Deal]]]:
-    """Put the banner on the first message only. Never emit a banner by itself."""
-
-    if not batches:
-        return batches
-    payload, chunk = batches[0]
-    embeds = list(payload.get("embeds") or [])
-    if not embeds:
-        return batches
-    banner = banner_embed(banner_url)
-    updated = dict(payload)
-    updated["embeds"] = [banner, *embeds]
-    return [(updated, chunk), *batches[1:]]
-
-
 def _free_items(deals: list[Deal]) -> list[tuple[dict, list[Deal]]]:
     items: list[tuple[dict, list[Deal]]] = []
     for deal in deals:
@@ -581,24 +479,164 @@ def _free_items(deals: list[Deal]) -> list[tuple[dict, list[Deal]]]:
     return items
 
 
+def empty_board_payload(banner_url: str | None) -> dict:
+    """Keep the banner and one short line when a board has nothing on offer."""
+
+    embeds = []
+    if banner_url:
+        embeds.append(banner_embed(banner_url))
+    embeds.append({"description": NOTHING_ON_OFFER})
+    return {
+        "embeds": embeds,
+        "allowed_mentions": dict(ALLOWED_MENTIONS),
+    }
+
+
+def payload_fits(payload: dict) -> bool:
+    embeds = payload.get("embeds") or []
+    if len(embeds) > MAX_EMBEDS_PER_MESSAGE:
+        return False
+    if sum(_embed_char_count(embed) for embed in embeds) > MESSAGE_EMBED_CHAR_LIMIT:
+        return False
+    for embed in embeds:
+        if len(str(embed.get("title") or "")) > EMBED_TITLE_LIMIT:
+            return False
+        if len(str(embed.get("description") or "")) > EMBED_DESCRIPTION_LIMIT:
+            return False
+        footer = embed.get("footer") if isinstance(embed.get("footer"), dict) else {}
+        if len(str(footer.get("text") or "")) > EMBED_FOOTER_LIMIT:
+            return False
+    return True
+
+
+def payloads_equal(left: dict | None, right: dict | None) -> bool:
+    if left is None or right is None:
+        return left is right
+    return _canonical_payload(left) == _canonical_payload(right)
+
+
+def _canonical_payload(payload: dict) -> dict:
+    embeds = []
+    for embed in payload.get("embeds") or []:
+        if not isinstance(embed, dict):
+            continue
+        item = {}
+        if embed.get("title"):
+            item["title"] = embed.get("title")
+        if embed.get("description"):
+            item["description"] = embed.get("description")
+        if embed.get("url"):
+            item["url"] = embed.get("url")
+        if embed.get("color") is not None:
+            item["color"] = embed.get("color")
+        footer = embed.get("footer") if isinstance(embed.get("footer"), dict) else None
+        if footer and footer.get("text"):
+            item["footer"] = {"text": footer.get("text")}
+        image = embed.get("image") if isinstance(embed.get("image"), dict) else None
+        if image and image.get("url"):
+            item["image"] = {"url": image.get("url")}
+        embeds.append(item)
+    return {
+        "embeds": embeds,
+        "allowed_mentions": payload.get("allowed_mentions") or dict(ALLOWED_MENTIONS),
+    }
+
+
+def _drop_lowest_ranked(deals: list[Deal], *, paid: bool) -> list[Deal]:
+    if not deals:
+        return []
+    if paid:
+        ranked = sorted(
+            deals,
+            key=lambda deal: (
+                0 if deal.source == "steam" else 1 if deal.source == "ps_store" else 2,
+                deal.popularity if deal.popularity is not None else 10**9,
+                -(deal.review_count or 0),
+                -(deal.discount_percent or 0),
+                deal.title.casefold(),
+                deal.key,
+            ),
+        )
+        drop = ranked[-1]
+        return [deal for deal in deals if deal.key != drop.key]
+    free_games = [deal for deal in deals if deal.kind == "free_to_keep"]
+    if free_games:
+        drop = free_games[-1]
+        return [deal for deal in deals if deal.key != drop.key]
+    return deals[:-1]
+
+
+def _build_free_payload(deals: list[Deal], banner_url: str | None) -> dict:
+    if not deals:
+        return empty_board_payload(banner_url or BANNER_FREE_URL)
+    items = _free_items(deals)
+    embeds = [embed for embed, _chunk in items]
+    payload = {
+        "embeds": embeds,
+        "allowed_mentions": dict(ALLOWED_MENTIONS),
+    }
+    if banner_url:
+        payload["embeds"] = [banner_embed(banner_url), *embeds]
+    return payload
+
+
+def _build_paid_payload(deals: list[Deal], banner_url: str | None) -> dict:
+    paid = [deal for deal in deals if deal.kind == "deal"]
+    if not paid:
+        return empty_board_payload(banner_url or BANNER_PAID_URL)
+    embeds = paid_roundup_embeds(paid)
+    payload = {
+        "embeds": embeds,
+        "allowed_mentions": dict(ALLOWED_MENTIONS),
+    }
+    if banner_url:
+        payload["embeds"] = [banner_embed(banner_url), *embeds]
+    return payload
+
+
+def fit_board(
+    deals: list[Deal],
+    *,
+    paid: bool,
+    banner_url: str | None = None,
+) -> tuple[dict, list[Deal]]:
+    """Build one board message, dropping the lowest-ranked deals if needed."""
+
+    remaining = list(deals)
+    banner = banner_url or (BANNER_PAID_URL if paid else BANNER_FREE_URL)
+    while True:
+        payload = (
+            _build_paid_payload(remaining, banner)
+            if paid
+            else _build_free_payload(remaining, banner)
+        )
+        if payload_fits(payload) or not remaining:
+            return payload, remaining
+        remaining = _drop_lowest_ranked(remaining, paid=paid)
+
+
+def board_payload(
+    deals: list[Deal],
+    *,
+    paid: bool,
+    banner_url: str | None = None,
+) -> dict:
+    payload, _kept = fit_board(deals, paid=paid, banner_url=banner_url)
+    return payload
+
+
 def alert_batches(deals: list[Deal], batch_size: int) -> list[tuple[dict, list[Deal]]]:
-    """Discord payloads paired with the deals recorded if that payload posts."""
+    """One Free Loot payload and one Top Deals payload. Never split a board."""
 
     others = [deal for deal in deals if deal.kind != "deal"]
     paid = [deal for deal in deals if deal.kind == "deal"]
-    batches = _chunk_payloads(
-        _free_items(others),
-        batch_size,
-        banner_url=BANNER_FREE_URL,
-    )
-    paid_embeds = paid_roundup_embeds(paid)
-    if paid_embeds:
-        paid_payload = {
-            "embeds": paid_embeds,
-            "allowed_mentions": dict(ALLOWED_MENTIONS),
-        }
-        paid_batches = _prepend_banner([(paid_payload, paid)], BANNER_PAID_URL)
-        batches.extend(paid_batches)
+    batches: list[tuple[dict, list[Deal]]] = []
+    if others:
+        payload, kept = fit_board(others, paid=False, banner_url=BANNER_FREE_URL)
+        batches.append((payload, kept))
+    if paid:
+        payload, kept = fit_board(paid, paid=True, banner_url=BANNER_PAID_URL)
+        batches.append((payload, kept))
     return batches
 
 
@@ -614,38 +652,17 @@ def rebuild_tracked_payload(
     banner_url: str | None,
     batch_size: int = MAX_EMBEDS_PER_MESSAGE,
 ) -> dict | None:
-    """Rebuild one already-posted message from the deals that are still live.
+    """Rebuild one already-posted board from the deals that are still live.
 
-    Returns None when no deals remain, so the caller can delete the message
-    instead of leaving a banner by itself.
+    An empty board keeps its banner and a short line so the message can be
+    edited later instead of deleted.
     """
 
+    paid = bool(deals) and all(deal.kind == "deal" for deal in deals)
     if not deals:
-        return None
-    paid = [deal for deal in deals if deal.kind == "deal"]
-    others = [deal for deal in deals if deal.kind != "deal"]
-    if paid and others:
-        # A tracked message is either a free/PS Plus batch or the paid roundup.
-        paid = []
-        others = list(deals)
-    if paid:
-        embeds = paid_roundup_embeds(paid)
-        if not embeds:
-            return None
-        payload = {
-            "embeds": embeds,
-            "allowed_mentions": dict(ALLOWED_MENTIONS),
-        }
-        if banner_url:
-            payload["embeds"] = [banner_embed(banner_url), *embeds]
-        return payload
-    items = _free_items(others)
-    if not items:
-        return None
-    batches = _chunk_payloads(items, batch_size, banner_url=banner_url)
-    if not batches:
-        return None
-    return batches[0][0]
+        paid = bool(banner_url and "banner-paid" in banner_url)
+    payload, _kept = fit_board(deals, paid=paid, banner_url=banner_url)
+    return payload
 
 
 def _render_embed(embed: dict) -> list[str]:

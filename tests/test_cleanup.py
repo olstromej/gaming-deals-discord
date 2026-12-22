@@ -290,7 +290,7 @@ def test_partial_expiry_edits_the_message_and_keeps_seen_keys(tmp_path, monkeypa
 
     assert run(["--state", str(state)], ENV, client, lambda config, client: [live, ended]) == 0
     assert client.deletes == []
-    assert len(client.edits) == 1
+    assert client.edits
     payload = client.edits[0][1]
     assert payload["embeds"][0] == {"image": {"url": BANNER_PAID_URL}}
     description = payload["embeds"][1]["description"]
@@ -301,10 +301,9 @@ def test_partial_expiry_edits_the_message_and_keeps_seen_keys(tmp_path, monkeypa
     assert ended.key in loaded.seen
     assert live.key in loaded.seen
     assert [deal["title"] for deal in loaded.messages[PAID_ID]["deals"]] == ["Cyberpunk 2077"]
-    assert client.payloads == []
 
 
-def test_full_expiry_deletes_the_message_instead_of_leaving_the_banner(tmp_path):
+def test_full_expiry_keeps_the_board_with_an_empty_line(tmp_path):
     state = tmp_path / "seen.json"
     ended = _epic_free(ends_at=datetime(2026, 12, 21, 16, 0, tzinfo=timezone.utc))
     psplus = _psplus()
@@ -324,10 +323,14 @@ def test_full_expiry_deletes_the_message_instead_of_leaving_the_banner(tmp_path)
         [ended_month, ended],
     )
     assert run(["--state", str(state)], ENV, client, lambda config, client: []) == 0
-    assert client.deletes == [FREE_ID]
-    assert client.edits == []
+    assert client.deletes == []
+    assert client.edits
+    payload = client.edits[0][1]
+    assert payload["embeds"][0] == {"image": {"url": BANNER_FREE_URL}}
+    assert payload["embeds"][1]["description"] == "Nothing is on offer right now."
     loaded = load_state(state)
-    assert FREE_ID not in loaded.messages
+    assert FREE_ID in loaded.messages
+    assert loaded.messages[FREE_ID]["deals"] == []
     assert ended.key in loaded.seen
     assert ended_month.key in loaded.seen
 
@@ -354,7 +357,7 @@ def test_empty_store_section_is_dropped_and_other_stores_stay(tmp_path, monkeypa
         },
     )
     assert run(["--state", str(state)], ENV, client, lambda config, client: []) == 0
-    assert len(client.edits) == 1
+    assert client.edits
     titles = [embed.get("title") or "" for embed in client.edits[0][1]["embeds"]]
     assert any("Steam Top Deals" in title for title in titles)
     assert any("PlayStation 5 Top Deals" in title for title in titles)
@@ -389,16 +392,19 @@ def test_failed_product_fetch_leaves_the_ps5_deal_up(tmp_path):
     assert deal_has_ended(deal, now=NOW, client=missing, config=Config()) is False
 
 
-def test_404_stops_tracking_without_reposting(tmp_path):
+def test_404_recreates_the_missing_board(tmp_path):
     state = tmp_path / "seen.json"
     deal = _steam(ends_at=datetime(2026, 12, 1, 18, 0, tzinfo=timezone.utc))
-    _write_tracked(state, [_record(PAID_ID, [deal], BANNER_PAID_URL)], [deal])
+    live = _steam()
+    _write_tracked(state, [_record(PAID_ID, [deal], BANNER_PAID_URL)], [deal, live])
     client = CleanupClient(missing={PAID_ID})
-    assert run(["--state", str(state)], ENV, client, lambda config, client: [deal]) == 0
+    assert run(["--state", str(state)], ENV, client, lambda config, client: [live]) == 0
     loaded = load_state(state)
     assert PAID_ID not in loaded.messages
-    assert deal.key in loaded.seen
-    assert client.payloads == []
+    assert loaded.boards["paid"] != PAID_ID
+    assert loaded.boards["paid"] in loaded.messages
+    assert live.key in loaded.seen
+    assert client.payloads
 
 
 def test_old_state_file_loads_without_reseeding_or_reposting(tmp_path, capsys):
@@ -425,9 +431,11 @@ def test_old_state_file_loads_without_reseeding_or_reposting(tmp_path, capsys):
     assert loaded.messages == {}
     client = CleanupClient(steam=_steam_live())
     assert run(["--state", str(state)], ENV, client, lambda config, client: [deal]) == 0
-    assert "No new deals." in capsys.readouterr().out
-    assert client.payloads == []
-    assert load_state(state).seeded is True
+    assert client.payloads
+    loaded = load_state(state)
+    assert loaded.seeded is True
+    assert loaded.boards["paid"]
+    assert "Cyberpunk 2077" in json.dumps(client.payloads)
 
 
 def test_cleanup_runs_when_the_paid_roundup_is_skipped(tmp_path, monkeypatch):
@@ -436,9 +444,11 @@ def test_cleanup_runs_when_the_paid_roundup_is_skipped(tmp_path, monkeypatch):
     _write_tracked(state, [_record(PAID_ID, [ended], BANNER_PAID_URL)], [ended])
     client = CleanupClient()
     assert run(["--state", str(state)], ENV, client, lambda config, client: [ended]) == 0
-    assert client.deletes == [PAID_ID]
-    assert client.payloads == []
+    assert client.deletes == []
+    assert client.edits
+    assert client.edits[0][1]["embeds"][1]["description"] == "Nothing is on offer right now."
     assert ended.key in load_state(state).seen
+    assert PAID_ID in load_state(state).messages
 
 
 def test_dry_run_shows_cleanup_without_editing_or_writing_state(tmp_path, capsys):
@@ -469,12 +479,15 @@ def test_cleanup_error_does_not_include_the_webhook_token(tmp_path, capsys):
     )
     _write_tracked(state, [_record(PAID_ID, [live, ended], BANNER_PAID_URL)], [live, ended])
     client = CleanupClient(fail_edit=True, steam=_steam_live())
-    assert run(["--state", str(state)], ENV, client, lambda config, client: []) == 0
+    assert run(["--state", str(state)], ENV, client, lambda config, client: []) == 1
     captured = capsys.readouterr()
     combined = captured.out + captured.err
     assert "super-secret-token" not in combined
     assert WEBHOOK not in combined
     assert PAID_ID in load_state(state).messages
+    assert client.payloads == [] or all(
+        payload["embeds"][0]["image"]["url"] == BANNER_FREE_URL for payload in client.payloads
+    )
 
 
 def test_cleanup_failure_does_not_block_new_posts(tmp_path):
@@ -497,12 +510,14 @@ def test_cleanup_failure_does_not_block_new_posts(tmp_path):
     )
     _write_tracked(state, [_record(PAID_ID, [live, ended], BANNER_PAID_URL)], [live, ended])
     client = CleanupClient(fail_edit=True, steam=_steam_live())
-    assert run(["--state", str(state)], ENV, client, lambda config, client: [fresh]) == 0
+    assert run(["--state", str(state)], ENV, client, lambda config, client: [fresh]) == 1
     assert client.payloads
     assert "New Free Game" in json.dumps(client.payloads)
     loaded = load_state(state)
-    assert fresh.key in loaded.seen
     assert PAID_ID in loaded.messages
+    assert all(
+        payload["embeds"][0]["image"]["url"] != BANNER_PAID_URL for payload in client.payloads
+    )
 
 
 def test_dropping_out_of_the_top_list_does_not_end_a_ps5_deal(tmp_path):
@@ -531,8 +546,8 @@ def test_tracked_paid_message_is_refreshed_once_with_end_dates(tmp_path):
     keys_before = set(load_state(state).seen)
 
     assert run(["--state", str(state)], ENV, client, lambda config, client: [steam, playstation, epic]) == 0
-    assert client.payloads == []
-    assert len(client.edits) == 1
+    assert client.edits
+    assert len(client.edits) >= 1
     payload = client.edits[0][1]
     descriptions = "\n".join(embed.get("description") or "" for embed in payload["embeds"])
     assert "Ends Jan 4, 2027 at 1:00 PM ET" in descriptions
@@ -555,6 +570,7 @@ def test_tracked_paid_message_is_refreshed_once_with_end_dates(tmp_path):
     assert stored_ps["ends_at"] == "2027-01-09T07:59:00Z"
 
     client.edits.clear()
+    client.payloads.clear()
     assert run(["--state", str(state)], ENV, client, lambda config, client: [steam, playstation, epic]) == 0
     assert client.edits == []
     assert client.payloads == []

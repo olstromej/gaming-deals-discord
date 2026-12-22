@@ -16,6 +16,7 @@ class State:
     last_deals_post: datetime | None = None
     last_full_check: datetime | None = None
     messages: dict[str, dict] = field(default_factory=dict)
+    boards: dict[str, str] = field(default_factory=dict)
 
     def unseen(self, deals: list[Deal]) -> list[Deal]:
         return [deal for deal in deals if deal.key not in self.seen]
@@ -77,12 +78,14 @@ def load_state(path: Path) -> State:
             "seen_at": str(value.get("seen_at") or ""),
         }
     messages = _load_messages(data.get("messages"), path)
+    boards = _load_boards(data.get("boards"), path)
     return State(
         seeded=bool(data.get("seeded", False)),
         seen=seen,
         last_deals_post=_parse_time(data.get("last_deals_post")),
         last_full_check=_parse_time(data.get("last_full_check")),
         messages=messages,
+        boards=boards,
     )
 
 
@@ -110,15 +113,30 @@ def _load_messages(raw: object, path: Path) -> dict[str, dict]:
     return messages
 
 
+def _load_boards(raw: object, path: Path) -> dict[str, str]:
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise DealsError(f"State file has an unexpected shape: {path}")
+    boards: dict[str, str] = {}
+    for key, value in raw.items():
+        if key not in {"free", "paid"}:
+            continue
+        message_id = str(value or "").strip()
+        if message_id:
+            boards[str(key)] = message_id
+    return boards
+
+
 def save_state(path: Path, state: State) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "version": 1,
         "seeded": state.seeded,
-        "last_deals_post": _format_time(state.last_deals_post),
         "last_full_check": _format_time(state.last_full_check),
         "seen": {key: state.seen[key] for key in sorted(state.seen)},
         "messages": {key: state.messages[key] for key in sorted(state.messages)},
+        "boards": {key: state.boards[key] for key in sorted(state.boards)},
     }
     text = json.dumps(payload, indent=2) + "\n"
     temporary = path.with_suffix(path.suffix + ".tmp")

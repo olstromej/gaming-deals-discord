@@ -4,7 +4,6 @@
   "min_original_price": 19.99,
   "max_deals_per_platform": 5,
   "min_metacritic": 75,
-  "deals_interval_hours": 72,
   "state_path": "state/seen.json",
   "request_pause_seconds": 0.2,
   "discord": {

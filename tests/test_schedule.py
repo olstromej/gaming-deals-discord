@@ -1,4 +1,4 @@
-"""Paid-deals roundup timing, in Eastern Time."""
+"""Full-scan timing and Eastern Time formatting."""
 
 import json
 from datetime import datetime, timedelta, timezone
@@ -6,22 +6,10 @@ from pathlib import Path
 
 from deals_bot.cli import run
 from deals_bot.config import load_config
-from deals_bot.schedule import deals_due, format_eastern, format_sale_end_eastern, full_check_due
+from deals_bot.http_client import HttpResponse
+from deals_bot.schedule import format_eastern, format_sale_end_eastern, full_check_due
 from deals_bot.state import load_state
 from tests.conftest import make_deal
-
-
-def test_roundup_is_due_after_the_72_hour_interval():
-    last = datetime(2026, 12, 13, 18, 0, tzinfo=timezone.utc)
-    after_one_day = last + timedelta(hours=24)
-    almost = last + timedelta(hours=71)
-    ready = last + timedelta(hours=72)
-    due, nxt = deals_due(last, after_one_day, 72)
-    assert due is False
-    assert nxt == ready
-    assert deals_due(last, almost, 72)[0] is False
-    assert deals_due(last, ready, 72)[0] is True
-    assert deals_due(None, ready, 72) == (True, None)
 
 
 def test_full_check_is_due_after_the_slack_window_and_missing_success_is_due():
@@ -37,9 +25,11 @@ def test_full_check_is_due_after_the_slack_window_and_missing_success_is_due():
     assert full_check_due(None, ready) == (True, None)
 
 
-def test_repo_config_sets_the_roundup_interval_to_72_hours():
+def test_repo_config_no_longer_delays_paid_board_edits():
     loaded = load_config(Path("config.json"), {})
-    assert loaded.deals_interval_hours == 72
+    assert not hasattr(loaded, "deals_interval_hours")
+    text = Path("config.json").read_text(encoding="utf-8")
+    assert "deals_interval_hours" not in text
 
 
 def test_eastern_clock_uses_standard_time_in_december():
@@ -56,6 +46,9 @@ class _QuietClient:
     def post_json(self, url, payload, headers=None):
         raise AssertionError("dry-run must not post")
 
+    def patch_json(self, url, payload, headers=None):
+        raise AssertionError("dry-run must not edit")
+
     def pause(self, seconds):
         return None
 
@@ -63,10 +56,18 @@ class _QuietClient:
 class _RecordingClient:
     def __init__(self):
         self.payloads = []
+        self.edits = []
+        self.next_id = 2000000000000000001
 
     def post_json(self, url, payload, headers=None):
         self.payloads.append(payload)
-        return None
+        body = json.dumps({"id": str(self.next_id)}).encode("utf-8")
+        self.next_id += 1
+        return HttpResponse(200, body, {})
+
+    def patch_json(self, url, payload, headers=None):
+        self.edits.append((url, payload))
+        return HttpResponse(200, b"{}", {})
 
     def pause(self, seconds):
         return None
@@ -107,7 +108,7 @@ def _psplus_month():
     )
 
 
-def test_dry_run_skips_deals_until_the_interval_and_force_shows_them(tmp_path, capsys):
+def test_dry_run_shows_paid_deals_without_a_roundup_interval(tmp_path, capsys):
     state = tmp_path / "seen.json"
     recent = datetime.now(timezone.utc) - timedelta(hours=24)
     _write_state(state, recent)
@@ -116,29 +117,14 @@ def test_dry_run_skips_deals_until_the_interval_and_force_shows_them(tmp_path, c
     env = {"ENABLE_DEALS": "true"}
 
     assert run(["--dry-run", "--state", str(state)], env, _QuietClient(), lambda config, client: [paid]) == 0
-    skipped = capsys.readouterr().out
-    assert "Deals roundup skipped until" in skipped
-    assert "Resident Evil 4" not in skipped
+    out = capsys.readouterr().out
+    assert "Resident Evil 4" in out
+    assert "Steam Top Deals" in out
+    assert "Deals roundup skipped until" not in out
     assert state.read_text(encoding="utf-8") == before
 
-    assert (
-        run(
-            ["--dry-run", "--force-deals", "--state", str(state)],
-            env,
-            _QuietClient(),
-            lambda config, client: [paid],
-        )
-        == 0
-    )
-    forced = capsys.readouterr().out
-    assert "Showing it because --force-deals" in forced
-    assert "Resident Evil 4" in forced
-    assert "Steam Top Deals" in forced
-    assert state.read_text(encoding="utf-8") == before
-    assert load_state(state).last_deals_post is not None
 
-
-def test_roundup_is_skipped_before_72_hours_and_free_alerts_still_post(tmp_path):
+def test_paid_deals_update_even_when_the_old_72_hour_stamp_is_recent(tmp_path):
     state = tmp_path / "seen.json"
     _write_state(state, datetime.now(timezone.utc) - timedelta(hours=24))
     client = _RecordingClient()
@@ -161,15 +147,17 @@ def test_roundup_is_skipped_before_72_hours_and_free_alerts_still_post(tmp_path)
     assert any(title and "Steam Free Games" in title for title in titles)
     assert "Free Weekend Game" in descriptions
     assert any(title and "PlayStation Plus Essential — December 2026" in title for title in titles)
-    assert not any(title and "Steam Top Deals" in title for title in titles)
-    assert "Resident Evil 4" not in json.dumps(client.payloads)
+    assert any(title and "Steam Top Deals" in title for title in titles)
+    assert "Resident Evil 4" in descriptions
     loaded = load_state(state)
     assert "steam:9:100:0" in loaded.seen
     assert "psplus:2026-12" in loaded.seen
-    assert "steam-deal:2050650:1" not in loaded.seen
+    assert "steam-deal:2050650:1" in loaded.seen
+    assert loaded.boards["free"]
+    assert loaded.boards["paid"]
 
 
-def test_roundup_posts_after_72_hours(tmp_path):
+def test_paid_board_is_created_when_none_has_been_posted(tmp_path):
     state = tmp_path / "seen.json"
     _write_state(state, datetime.now(timezone.utc) - timedelta(hours=72, minutes=1))
     client = _RecordingClient()
@@ -181,10 +169,14 @@ def test_roundup_posts_after_72_hours(tmp_path):
 
     assert run(["--state", str(state)], env, client, lambda config, client: [paid]) == 0
 
-    assert len(client.payloads) == 1
-    digest = client.payloads[0]["embeds"][1]
+    paid_payload = next(
+        payload
+        for payload in client.payloads
+        if any(embed.get("title") and "Steam Top Deals" in embed["title"] for embed in payload["embeds"])
+    )
+    digest = next(embed for embed in paid_payload["embeds"] if embed.get("title"))
     assert digest["title"] and "Steam Top Deals" in digest["title"]
     assert "Resident Evil 4" in digest["description"]
     loaded = load_state(state)
     assert "steam-deal:2050650:1" in loaded.seen
-    assert loaded.last_deals_post is not None
+    assert loaded.boards["paid"]

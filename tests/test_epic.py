@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 
 import pytest
 
+from dataclasses import replace
+
 from deals_bot.cli import run
 from deals_bot.collect import collect_deals
 from deals_bot.config import Config
@@ -31,10 +33,22 @@ class _QuietClient:
 class _RecordingClient:
     def __init__(self):
         self.payloads = []
+        self.edits = []
+        self.next_id = 2000000000000000001
 
     def post_json(self, url, payload, headers=None):
         self.payloads.append(payload)
-        return None
+        body = json.dumps({"id": str(self.next_id)}).encode("utf-8")
+        self.next_id += 1
+        from deals_bot.http_client import HttpResponse
+
+        return HttpResponse(200, body, {})
+
+    def patch_json(self, url, payload, headers=None):
+        self.edits.append((url, payload))
+        from deals_bot.http_client import HttpResponse
+
+        return HttpResponse(200, b"{}", {})
 
     def pause(self, seconds):
         return None
@@ -132,6 +146,7 @@ def test_epic_alerts_use_the_compact_store_list_and_stay_out_of_paid_picks():
 def test_same_giveaway_window_does_not_post_twice_and_a_new_window_can(tmp_path, capsys):
     state = tmp_path / "seen.json"
     first = parse_free_promotions(load_json("epic_free_promotions.json"), now=ACTIVE_NOW)[0]
+    first = replace(first, ends_at=datetime(2027, 1, 4, 16, 0, tzinfo=timezone.utc))
     later_payload = json.loads(json.dumps(load_json("epic_free_promotions.json")))
     demonic = later_payload["data"]["Catalog"]["searchStore"]["elements"][1]
     demonic["promotions"]["promotionalOffers"][0]["promotionalOffers"][0]["startDate"] = (
@@ -151,13 +166,21 @@ def test_same_giveaway_window_does_not_post_twice_and_a_new_window_can(tmp_path,
     env = {"DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/123/secret"}
     assert run(["--seed", "--state", str(state)], {}, client, lambda config, client: [first]) == 0
     assert run(["--state", str(state)], env, client, lambda config, client: [first]) == 0
-    assert client.payloads == []
-    assert "No new deals." in capsys.readouterr().out
+    assert client.payloads
+    client.payloads.clear()
+    client.edits.clear()
+    assert run(["--state", str(state)], env, client, lambda config, client: [first]) == 0
+    assert [payload for payload in client.payloads if "embeds" in payload] == []
+    assert client.edits == []
 
     assert run(["--state", str(state)], env, client, lambda config, client: [later]) == 0
-    assert len(client.payloads) == 1
-    embed = client.payloads[0]["embeds"][1]
-    assert embed["title"] == store_heading("Epic Free Games")
+    assert client.edits
+    embed = next(
+        embed
+        for _url, payload in client.edits
+        for embed in payload["embeds"]
+        if embed.get("title") == store_heading("Epic Free Games")
+    )
     assert "Demonic Mahjong" in embed["description"]
     assert embed["footer"]["text"].startswith("Epic Games Store US")
     seen = load_state(state).seen
@@ -206,7 +229,8 @@ def test_epic_failure_does_not_drop_steam_or_playstation_alerts(monkeypatch, cap
         discount_percent=None,
     )
 
-    monkeypatch.setattr("deals_bot.collect.fetch_steam", lambda client, config: [steam])
+    monkeypatch.setattr("deals_bot.collect.fetch_steam_free", lambda client, config: [steam])
+    monkeypatch.setattr("deals_bot.collect.fetch_steam_deals", lambda client, config: [])
     monkeypatch.setattr("deals_bot.collect.fetch_psplus", lambda client, config: [playstation])
     monkeypatch.setattr("deals_bot.collect.fetch_ps_deals", lambda client, config: [])
 
@@ -227,10 +251,11 @@ def test_epic_failure_does_not_drop_steam_or_playstation_alerts(monkeypatch, cap
 def test_dry_run_lists_epic_free_games_without_writing_state(tmp_path, capsys):
     state = tmp_path / "seen.json"
     deal = parse_free_promotions(load_json("epic_free_promotions.json"), now=ACTIVE_NOW)[0]
+    deal = replace(deal, ends_at=datetime(2027, 3, 8, 16, 0, tzinfo=timezone.utc))
     assert run(["--dry-run", "--state", str(state)], {}, _QuietClient(), lambda config, client: [deal]) == 0
     out = capsys.readouterr().out
     assert "Epic Games Store free to keep: 1" in out
     assert f"[{store_heading('Epic Free Games')}]" in out
     assert "Demonic Mahjong" in out
-    assert "Dec 22, 2026 at 11:00 AM ET" in out
+    assert "Mar 8, 2027 at 11:00 AM ET" in out
     assert not state.exists()

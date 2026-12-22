@@ -1,4 +1,4 @@
-"""Edit or delete tracked Discord messages when posted deals end."""
+"""Edit tracked Discord boards when posted deals end. Empty boards stay."""
 
 from __future__ import annotations
 
@@ -6,13 +6,14 @@ import sys
 from datetime import datetime, timezone
 
 from deals_bot.config import Config
-from deals_bot.discord import delete_message, edit_message, is_missing_message
+from deals_bot.boards import BOARD_BANNERS, classify_record, resolve_boards
+from deals_bot.discord import edit_message, is_missing_message, post_payload
 from deals_bot.errors import DealsError
 from deals_bot.expiry import deal_has_ended, lookup_offer_end
 from deals_bot.format import rebuild_tracked_payload
 from deals_bot.http_client import HttpClient
 from deals_bot.state import State
-from deals_bot.tracking import PAID_LAYOUT, deal_from_snapshot, snapshot_deal
+from deals_bot.tracking import PAID_LAYOUT, deal_from_snapshot, snapshot_deal, track_message
 
 
 def plan_cleanup(
@@ -25,7 +26,21 @@ def plan_cleanup(
     """Return the cleanup actions for tracked messages. Does not call Discord."""
 
     actions = []
-    for message_id, record in list(state.messages.items()):
+    chosen, extras = resolve_boards(state)
+    tracked_ids = [chosen[kind] for kind in chosen]
+    for extra_id in extras:
+        actions.append(
+            {
+                "id": extra_id,
+                "action": "keep",
+                "ended": [],
+                "remaining": [],
+                "record": state.messages.get(extra_id) or {},
+                "extra": True,
+            }
+        )
+    for message_id in tracked_ids:
+        record = state.messages[message_id]
         snapshots = list(record.get("deals") or [])
         remaining = []
         ended = []
@@ -64,33 +79,12 @@ def plan_cleanup(
                 }
             )
             continue
-        if not remaining:
-            actions.append(
-                {
-                    "id": message_id,
-                    "action": "delete",
-                    "ended": ended,
-                    "remaining": [],
-                    "record": record,
-                }
-            )
-            continue
         payload = rebuild_tracked_payload(
             remaining,
-            banner_url=record.get("banner_url"),
+            banner_url=record.get("banner_url")
+            or BOARD_BANNERS[classify_record(record)],
             batch_size=config.discord_batch_size,
         )
-        if payload is None or not _payload_has_deals(payload):
-            actions.append(
-                {
-                    "id": message_id,
-                    "action": "delete",
-                    "ended": ended,
-                    "remaining": [],
-                    "record": record,
-                }
-            )
-            continue
         actions.append(
             {
                 "id": message_id,
@@ -104,15 +98,6 @@ def plan_cleanup(
     return actions
 
 
-def _payload_has_deals(payload: dict) -> bool:
-    for embed in payload.get("embeds") or []:
-        if not isinstance(embed, dict):
-            continue
-        if embed.get("title") or embed.get("description"):
-            return True
-    return False
-
-
 def describe_cleanup(actions: list[dict]) -> str:
     if not actions:
         return "Cleanup: no tracked messages."
@@ -122,17 +107,22 @@ def describe_cleanup(actions: list[dict]) -> str:
         message_id = action["id"]
         kind = action["action"]
         if kind == "keep":
-            lines.append(f"  Message {message_id}: unchanged.")
+            if action.get("extra"):
+                lines.append(
+                    f"  Message {message_id}: extra tracked copy, left in place."
+                )
+            else:
+                lines.append(f"  Message {message_id}: unchanged.")
             continue
         changed = True
         titles = ", ".join(deal.title for deal in action["ended"]) or "ended deals"
-        if kind == "delete":
-            lines.append(
-                f"  Message {message_id}: would delete, no deals left ({titles})."
-            )
-        elif kind == "refresh":
+        if kind == "refresh":
             lines.append(
                 f"  Message {message_id}: would edit, adding sale end dates."
+            )
+        elif not action["remaining"]:
+            lines.append(
+                f"  Message {message_id}: would edit, nothing on offer ({titles})."
             )
         else:
             lines.append(
@@ -183,30 +173,37 @@ def run_cleanup(
         if kind == "keep":
             continue
         try:
-            if kind == "delete":
-                delete_message(client, message_id, env=env)
-                state.messages.pop(message_id, None)
-                changed = True
-                print(f"Deleted message {message_id}; no deals were still on offer.")
-            else:
-                edit_message(client, message_id, action["payload"], env=env)
-                record = dict(action["record"])
-                record["deals"] = [snapshot_deal(deal) for deal in action["remaining"]]
-                if _is_paid_record(record) or kind == "refresh":
+            edit_message(client, message_id, action["payload"], env=env)
+            record = dict(action["record"])
+            record["deals"] = [snapshot_deal(deal) for deal in action["remaining"]]
+            if _is_paid_record(record) or kind == "refresh" or not action["remaining"]:
+                if classify_record(record) == "paid" or kind == "refresh":
                     record["paid_layout"] = PAID_LAYOUT
-                state.messages[message_id] = record
-                changed = True
-                if kind == "refresh":
-                    print(f"Edited message {message_id}; added sale end dates.")
-                else:
-                    removed = ", ".join(deal.title for deal in action["ended"])
-                    print(f"Edited message {message_id}; removed {removed}.")
+            state.messages[message_id] = record
+            changed = True
+            if kind == "refresh":
+                print(f"Edited message {message_id}; added sale end dates.")
+            elif not action["remaining"]:
+                print(
+                    f"Edited message {message_id}; nothing is on offer right now."
+                )
+            else:
+                removed = ", ".join(deal.title for deal in action["ended"])
+                print(f"Edited message {message_id}; removed {removed}.")
         except DealsError as exc:
             if is_missing_message(exc):
-                state.messages.pop(message_id, None)
-                changed = True
+                replacement = _recreate_missing_board(
+                    state,
+                    message_id,
+                    action,
+                    client=client,
+                    env=env,
+                )
+                if replacement:
+                    changed = True
+                    continue
                 print(
-                    f"Message {message_id} is gone, so it is no longer tracked.",
+                    f"Message {message_id} is gone and could not be replaced.",
                     file=sys.stderr,
                 )
                 continue
@@ -250,6 +247,47 @@ def _with_playstation_ends(deals: list, *, client: HttpClient | None, config: Co
             continue
         updated.append(replace(deal, ends_at=ends_at))
     return updated
+
+
+def _recreate_missing_board(
+    state: State,
+    message_id: str,
+    action: dict,
+    *,
+    client: HttpClient,
+    env: dict[str, str],
+) -> bool:
+    """Post a replacement only after Discord says the tracked message is gone."""
+
+    record = dict(action.get("record") or {})
+    kind = classify_record(record)
+    payload = action.get("payload") or rebuild_tracked_payload(
+        action.get("remaining") or [],
+        banner_url=record.get("banner_url") or BOARD_BANNERS[kind],
+    )
+    try:
+        new_id = post_payload(client, payload, env=env)
+    except DealsError as exc:
+        print(f"Could not replace missing message {message_id}: {exc}", file=sys.stderr)
+        return False
+    if not new_id:
+        print(
+            f"Discord accepted a replacement for {message_id} but returned no id.",
+            file=sys.stderr,
+        )
+        return False
+    state.messages.pop(message_id, None)
+    remaining = action.get("remaining") or []
+    state.messages[new_id] = track_message(
+        new_id,
+        remaining,
+        banner_url=record.get("banner_url") or BOARD_BANNERS[kind],
+        posted_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        paid_layout=PAID_LAYOUT if kind == "paid" else None,
+    )
+    state.boards[kind] = new_id
+    print(f"Message {message_id} is gone, so board {new_id} was posted in its place.")
+    return True
 
 
 def _can_manage_messages(env: dict[str, str]) -> bool:

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "run posts new deals; seed records current deals without posting; adopt tracks existing messages"
+        description: "run refreshes the Free Loot and Top Deals boards; seed records current deals without posting; adopt tracks existing messages"
         required: true
         default: run
         type: choice
@@ -69,4 +69,16 @@ jobs:
           git commit -m "Update seen deal state"
           git fetch origin "${GITHUB_REF_NAME}"
           git rebase "origin/${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          pushed=0
+          for delay in 4 8 16 32; do
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              pushed=1
+              break
+            fi
+            sleep "$delay"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+          done
+          if [ "$pushed" -ne 1 ]; then
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi

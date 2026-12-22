@@ -7,20 +7,29 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from deals_bot.adopt import adopt_messages
+from deals_bot.boards import (
+    BOARD_FREE,
+    BOARD_PAID,
+    deals_for_board,
+    describe_board_plan,
+    merge_failed_sources,
+    resolve_boards,
+    sync_board,
+)
 from deals_bot.cleanup import run_cleanup
-from deals_bot.collect import collect_deals
+from deals_bot.collect import as_scan_result, collect_deals
 from deals_bot.config import load_config, load_dotenv
-from deals_bot.discord import deliver, parse_message_ids, post_payload
-from deals_bot.errors import DealsError, PartialDelivery
+from deals_bot.discord import parse_message_ids
+from deals_bot.errors import DealsError
+from deals_bot.expiry import psplus_window_end
 from deals_bot.filtering import choose_alerts
-from deals_bot.format import alert_batches, message_payloads, render_alerts, render_roundup
+from deals_bot.format import render_alerts, render_roundup
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
-from deals_bot.schedule import deals_due, format_eastern, full_check_due
+from deals_bot.schedule import format_eastern, full_check_due
 from deals_bot.sources.playstation import enrich_playstation_sale_ends
 from deals_bot.sources.steam import enrich_steam_sale_ends
 from deals_bot.state import load_state, save_state
-from deals_bot.tracking import banner_url_from_payload, track_message
 
 
 def _now() -> str:
@@ -56,7 +65,7 @@ def _counts(deals: list[Deal]) -> dict[str, int]:
 
 
 def _summary(chosen: list[Deal], *, deals_enabled: bool) -> str:
-    """Counts of what this run would actually post."""
+    """Counts of what this run would put on the boards."""
 
     picked = _counts(chosen)
     lines = []
@@ -79,12 +88,12 @@ def _summary(chosen: list[Deal], *, deals_enabled: bool) -> str:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Post new Steam, PlayStation, and Epic Games Store deals to Discord."
+        description="Keep the Free Loot and Top Deals Discord boards up to date."
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Print what would be posted. Does not send messages or update state.",
+        help="Print what would be posted or edited. Does not send messages or update state.",
     )
     parser.add_argument(
         "--seed",
@@ -104,7 +113,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--max-deals",
         type=int,
-        help="Most notable paid deals to post per platform this run. 0 means no cap. Default is 5.",
+        help="Most notable paid deals to keep per platform. 0 means no cap. Default is 5.",
     )
     parser.add_argument(
         "--min-price",
@@ -114,11 +123,6 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--state", help="Path to the seen-state JSON file.")
     parser.add_argument("--config", help="Path to config.json.")
     parser.add_argument(
-        "--force-deals",
-        action="store_true",
-        help="With --dry-run, show the deals roundup even when the roundup interval would skip it.",
-    )
-    parser.add_argument(
         "--scheduled",
         action="store_true",
         help="Scheduled attempt: clean up ended deals, and skip the full scan when a recent successful check is already recorded.",
@@ -126,11 +130,28 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _remember_messages(state, records: list[dict]) -> None:
-    for record in records:
-        message_id = str(record.get("id") or "")
-        if message_id:
-            state.messages[message_id] = record
+def _known_offer_ended(deal: Deal, now: datetime) -> bool:
+    """Drop a scanned deal only when its own end timestamp is already past."""
+
+    if deal.kind == "psplus":
+        ends = psplus_window_end(deal)
+    elif deal.ends_at is not None:
+        ends = deal.ends_at
+    else:
+        ends = None
+    if ends is None:
+        return False
+    if ends.tzinfo is None:
+        ends = ends.replace(tzinfo=timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    return now >= ends.astimezone(timezone.utc)
+
+
+def _board_deals(deals: list[Deal], *, enable_deals: bool) -> tuple[list[Deal], list[Deal]]:
+    free = [deal for deal in deals if deal.kind != "deal"]
+    paid = [deal for deal in deals if deal.kind == "deal"] if enable_deals else []
+    return free, paid
 
 
 def run(
@@ -146,8 +167,6 @@ def run(
         raise DealsError("Use either --seed or --adopt, not both")
     if args.scheduled and (args.seed or args.adopt):
         raise DealsError("Use --scheduled only for a normal run, not --seed or --adopt")
-    if args.force_deals and not args.dry_run:
-        raise DealsError("--force-deals only works with --dry-run")
     config = load_config(
         None if args.config is None else Path(args.config),
         env,
@@ -169,6 +188,7 @@ def run(
             dry_run=args.dry_run,
         )
         if not args.dry_run:
+            resolve_boards(state)
             save_state(state_path, state)
         print(
             f"Adopted {adopted} message(s). Nothing was edited or posted."
@@ -203,68 +223,82 @@ def run(
             )
             return 0
 
-    scanned = fetch(config, client)
-    deals = choose_alerts(scanned, config)
+    scan = as_scan_result(fetch(config, client))
+    deals = choose_alerts(scan, config)
     if config.enable_deals:
         deals = enrich_steam_sale_ends(client, deals, config)
         deals = enrich_playstation_sale_ends(client, deals, config)
-    print(_summary(deals, deals_enabled=config.enable_deals), file=sys.stderr)
+    chosen_boards, _extras = resolve_boards(state)
+    merged = merge_failed_sources(
+        list(deals),
+        scan.failed,
+        free_board=deals_for_board(state, chosen_boards.get(BOARD_FREE)),
+        paid_board=deals_for_board(state, chosen_boards.get(BOARD_PAID)),
+        now=now,
+        client=client,
+        config=config,
+    )
+    print(_summary(merged, deals_enabled=config.enable_deals), file=sys.stderr)
 
     if args.seed:
-        if not deals:
+        if not merged:
             print(
                 "Warning: nothing currently qualifies. Seeding an empty list "
                 "means the next qualifying deals will all look new.",
                 file=sys.stderr,
             )
-        added = state.mark(deals, _now())
+        added = state.mark(merged, _now())
         state.seeded = True
         save_state(state_path, state)
         print(
-            f"Seeded {len(deals)} current alerts "
-            f"({added} new, {len(deals) - added} already recorded). "
+            f"Seeded {len(merged)} current alerts "
+            f"({added} new, {len(merged) - added} already recorded). "
             "Nothing was posted."
         )
         return 0
 
-    free_alerts = [deal for deal in deals if deal.kind != "deal"]
-    paid_alerts = [deal for deal in deals if deal.kind == "deal"]
-    posting_free = state.unseen(free_alerts)
-    now = datetime.now(timezone.utc)
-    due, next_at = deals_due(state.last_deals_post, now, config.deals_interval_hours)
-    show_paid = config.enable_deals and (due or (args.dry_run and args.force_deals))
-    posting_paid = state.unseen(paid_alerts) if show_paid else []
+    merged = [deal for deal in merged if not _known_offer_ended(deal, now)]
+    free_board, paid_board = _board_deals(merged, enable_deals=config.enable_deals)
 
     if args.dry_run:
         print("Dry run. Nothing will be posted and the seen-state will not change.")
-        print(_summary(deals, deals_enabled=config.enable_deals))
+        print(_summary(merged, deals_enabled=config.enable_deals))
         if not state.seeded:
             print(
                 "State has not been seeded. A real run refuses to post until you pass --seed."
             )
-        _print_deals_schedule(
-            enabled=config.enable_deals,
-            due=due,
-            next_at=next_at,
-            forced=args.force_deals,
+        for note in getattr(deals, "notes", []):
+            print(note)
+        if scan.failed:
+            print(
+                "Some store lookups failed, so those sections would keep still-valid deals."
+            )
+        free_action = sync_board(
+            state,
+            BOARD_FREE,
+            free_board,
+            client=client,
+            env=env,
+            posted_at=_now(),
+            dry_run=True,
         )
-        if config.enable_deals and show_paid:
-            for note in getattr(deals, "notes", []):
-                print(note)
-        preview = list(posting_free) + list(posting_paid)
-        messages = len(alert_batches(preview, config.discord_batch_size))
-        if messages == 0:
-            print("No new deals.")
-            return 0
-        print(f"Would post {messages} message(s).")
-        if posting_free:
+        print(describe_board_plan(BOARD_FREE, free_action, free_board))
+        print()
+        print(render_alerts(free_board, config.discord_batch_size) or "Nothing is on offer right now.")
+        if config.enable_deals:
+            paid_action = sync_board(
+                state,
+                BOARD_PAID,
+                paid_board,
+                client=client,
+                env=env,
+                posted_at=_now(),
+                dry_run=True,
+            )
             print()
-            print(render_alerts(posting_free, config.discord_batch_size))
-        if posting_paid:
+            print(describe_board_plan(BOARD_PAID, paid_action, paid_board))
             print()
-            print(render_roundup(posting_paid))
-        elif config.enable_deals and show_paid:
-            print("No new deals in the roundup.")
+            print(render_roundup(paid_board) or "Nothing is on offer right now.")
         return 0
 
     if not state.seeded:
@@ -275,98 +309,51 @@ def run(
         )
         return 2
 
-    if not posting_free and not posting_paid:
-        print("No new deals.")
-        _record_full_check(state_path, state, now)
-        return 0
-
     stamp = _now()
-    paid_sent = False
-    try:
-        if posting_free:
-            _count, records = deliver(
-                client,
-                posting_free,
-                batch_size=config.discord_batch_size,
-                pause_seconds=config.discord_pause_seconds,
-                env=env,
-                posted_at=stamp,
-            )
-            _remember_messages(state, records)
-    except PartialDelivery as exc:
-        posted_free = exc.sent_deals or posting_free[: exc.sent_count]
-        state.mark(posted_free, stamp)
-        _remember_messages(state, exc.sent_messages)
-        save_state(state_path, state)
-        print(f"error: {exc}", file=sys.stderr)
-        print(
-            f"Saved {len(posted_free)} posted deals so they are not sent again.",
-            file=sys.stderr,
-        )
-        return 1
-    try:
-        if posting_paid:
-            if posting_free:
-                client.pause(config.discord_pause_seconds)
-            payload = message_payloads(posting_paid, config.discord_batch_size)[0]
-            message_id = post_payload(client, payload, env=env)
-            paid_sent = True
-            if message_id:
-                _remember_messages(
-                    state,
-                    [
-                        track_message(
-                            message_id,
-                            posting_paid,
-                            banner_url=banner_url_from_payload(payload),
-                            posted_at=stamp,
-                            paid_layout=2,
-                        )
-                    ],
-                )
-    except DealsError as exc:
-        if posting_free:
-            state.mark(posting_free, stamp)
-            save_state(state_path, state)
-            print(f"error: {exc}", file=sys.stderr)
-            print("Saved the free-game posts. The deals roundup was not sent.", file=sys.stderr)
-            return 1
-        raise
-
-    state.mark(posting_free, stamp)
-    if paid_sent:
-        state.mark(posting_paid, stamp)
-        state.last_deals_post = now
-    state.last_full_check = now
-    save_state(state_path, state)
-    posted = len(alert_batches(posting_free, config.discord_batch_size)) + (
-        1 if paid_sent else 0
+    free_result = sync_board(
+        state,
+        BOARD_FREE,
+        free_board,
+        client=client,
+        env=env,
+        posted_at=stamp,
     )
-    print(f"Posted {posted} message(s).")
-    return 0
+    save_state(state_path, state)
+    paid_result = "skipped"
+    if config.enable_deals:
+        if free_result in {"edited", "posted"}:
+            client.pause(config.discord_pause_seconds)
+        paid_result = sync_board(
+            state,
+            BOARD_PAID,
+            paid_board,
+            client=client,
+            env=env,
+            posted_at=stamp,
+        )
+        save_state(state_path, state)
 
-
-def _record_full_check(state_path: Path, state, now: datetime) -> None:
-    """Remember a successful full scan so later scheduled attempts can skip it."""
-
-    state.last_full_check = now
+    boards_ok = free_result != "failed" and paid_result != "failed"
+    if boards_ok:
+        state.mark(merged, stamp)
+    if scan.complete and boards_ok:
+        state.last_full_check = now
     save_state(state_path, state)
 
-
-def _print_deals_schedule(*, enabled: bool, due: bool, next_at: datetime | None, forced: bool) -> None:
-    if not enabled:
-        return
-    if due:
-        print("Deals roundup would post this run.")
-        return
-    when = format_eastern(next_at) if next_at is not None else "later"
-    if forced:
+    if free_result == "failed" or paid_result == "failed":
+        print("One or more boards could not be updated.", file=sys.stderr)
+        return 1
+    if scan.failed:
         print(
-            f"Deals roundup skipped until {when} on a real run. "
-            "Showing it because --force-deals."
+            "Boards were updated, but a store lookup failed so the full scan "
+            "will retry on the next hourly attempt."
         )
-        return
-    print(f"Deals roundup skipped until {when}.")
+        return 0
+    print(
+        "Updated boards: "
+        f"Free Loot {free_result}, Top Deals {paid_result}."
+    )
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:

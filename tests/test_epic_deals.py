@@ -1,5 +1,6 @@
 """Epic paid-deal parsing, ranking, Steam overlap, and no-repeat keys."""
 
+import json
 from datetime import datetime, timezone
 
 from deals_bot.cli import run
@@ -136,6 +137,19 @@ def test_same_epic_sale_does_not_post_twice_and_a_new_window_can(tmp_path):
 
         def post_json(self, url, payload, headers=None):
             self.payloads.append(payload)
+            self.next_id = getattr(self, "next_id", 2000000000000000001)
+            body = json.dumps({"id": str(self.next_id)}).encode("utf-8")
+            self.next_id += 1
+            from deals_bot.http_client import HttpResponse
+
+            return HttpResponse(200, body, {})
+
+        def patch_json(self, url, payload, headers=None):
+            self.edits = getattr(self, "edits", [])
+            self.edits.append((url, payload))
+            from deals_bot.http_client import HttpResponse
+
+            return HttpResponse(200, b"{}", {})
 
         def pause(self, seconds):
             return None
@@ -147,10 +161,20 @@ def test_same_epic_sale_does_not_post_twice_and_a_new_window_can(tmp_path):
     }
     assert run(["--seed", "--state", str(state)], env, client, lambda config, client: [first]) == 0
     assert run(["--state", str(state)], env, client, lambda config, client: [first]) == 0
-    assert client.payloads == []
+    assert client.payloads
+    client.payloads.clear()
+    client.edits = []
+    assert run(["--state", str(state)], env, client, lambda config, client: [first]) == 0
+    assert [payload for payload in client.payloads if "embeds" in payload] == []
+    assert client.edits == []
     assert run(["--state", str(state)], env, client, lambda config, client: [later]) == 0
-    assert len(client.payloads) == 1
-    embed = client.payloads[0]["embeds"][1]
+    assert client.edits
+    embed = next(
+        embed
+        for _url, payload in client.edits
+        for embed in payload["embeds"]
+        if embed.get("title") and "Epic Top Deals" in embed["title"]
+    )
     assert embed["title"] and "Epic Top Deals" in embed["title"]
     seen = load_state(state).seen
     assert first.key in seen
@@ -169,7 +193,8 @@ def test_paid_epic_failure_does_not_drop_steam_or_playstation_alerts(monkeypatch
         popularity=10,
     )
 
-    monkeypatch.setattr("deals_bot.collect.fetch_steam", lambda client, config: [steam])
+    monkeypatch.setattr("deals_bot.collect.fetch_steam_free", lambda client, config: [])
+    monkeypatch.setattr("deals_bot.collect.fetch_steam_deals", lambda client, config: [steam])
     monkeypatch.setattr("deals_bot.collect.fetch_psplus", lambda client, config: [])
     monkeypatch.setattr("deals_bot.collect.fetch_ps_deals", lambda client, config: [playstation])
     monkeypatch.setattr("deals_bot.collect.fetch_epic", lambda client, config: [])

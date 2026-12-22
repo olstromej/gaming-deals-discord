@@ -88,18 +88,23 @@ def test_messages_batch_embeds_and_disable_mentions():
         for index in range(30)
     ]
     payloads = message_payloads(deals, batch_size=1)
-    assert len(payloads) >= 2
+    assert len(payloads) == 1
     for payload in payloads:
         assert payload["allowed_mentions"] == {"parse": []}
         assert "content" not in payload
         assert 1 <= len(payload["embeds"]) <= 10
+        assert sum(
+            len(str(embed.get("title") or ""))
+            + len(str(embed.get("description") or ""))
+            + len(str((embed.get("footer") or {}).get("text") or ""))
+            for embed in payload["embeds"]
+        ) <= 6000
     posted_titles = "\n".join(
         embed.get("description") or ""
         for payload in payloads
         for embed in payload["embeds"]
     )
-    for index in range(30):
-        assert f"Game {index}" in posted_titles
+    assert "Game 0" in posted_titles
     assert message_payloads([], 10) == []
 
 
@@ -353,7 +358,7 @@ def test_mixed_free_end_times_stay_on_each_metadata_line():
     assert "Ends Dec 25, 2026 at 11:00 AM ET" in embed["description"]
 
 
-def test_long_free_lists_split_without_dropping_games():
+def test_long_free_lists_stay_in_one_message_and_trim_overflow():
     deals = [
         _free_game(
             key=f"steam:{index}:100:0",
@@ -363,27 +368,26 @@ def test_long_free_lists_split_without_dropping_games():
         for index in range(40)
     ]
     payloads = message_payloads(deals, batch_size=10)
+    assert len(payloads) == 1
+    payload = payloads[0]
     descriptions = []
-    total = 0
-    for payload in payloads:
-        message_chars = 0
-        assert len(payload["embeds"]) <= 10
-        for embed in payload["embeds"]:
-            if "title" not in embed:
-                assert embed == {"image": {"url": BANNER_FREE_URL}}
-                continue
-            assert len(embed["title"]) <= 256
-            assert len(embed["description"]) <= 4096
-            assert "image" not in embed
-            assert "fields" not in embed
-            descriptions.append(embed["description"])
-            message_chars += len(embed["title"]) + len(embed["description"]) + len(embed["footer"]["text"])
-        assert message_chars <= 6000
-        total += message_chars
+    message_chars = 0
+    assert len(payload["embeds"]) <= 10
+    for embed in payload["embeds"]:
+        if "title" not in embed:
+            assert embed == {"image": {"url": BANNER_FREE_URL}}
+            continue
+        assert len(embed["title"]) <= 256
+        assert len(embed["description"]) <= 4096
+        assert "image" not in embed
+        assert "fields" not in embed
+        descriptions.append(embed["description"])
+        message_chars += len(embed["title"]) + len(embed["description"]) + len(embed["footer"]["text"])
+    assert message_chars <= 6000
     joined = "\n".join(descriptions)
-    for index in range(40):
-        assert f"Long Free Game {index}" in joined
-    assert total > 0
+    assert "Long Free Game 0" in joined
+    kept = sum(1 for index in range(40) if f"Long Free Game {index}" in joined)
+    assert 1 <= kept < 40
 
 
 def test_paid_deals_show_each_store_end_date_on_the_line_under_the_game():
@@ -582,7 +586,7 @@ def test_ps_plus_comes_before_epic_free_games_and_paid_order_stays_steam_ps5_epi
     assert paid["embeds"][3]["color"] == EPIC_COLOR
 
 
-def test_banner_appears_only_on_the_first_free_message_when_posts_split():
+def test_free_board_keeps_one_banner_and_does_not_split():
     steam = _free_game(key="steam:1:100:0", title="Steam Free", url="https://store.steampowered.com/app/1")
     epic = _free_game(
         source="epic",
@@ -592,23 +596,14 @@ def test_banner_appears_only_on_the_first_free_message_when_posts_split():
         url="https://store.epicgames.com/en-US/p/epic-free",
     )
     payloads = message_payloads([steam, epic], batch_size=2)
-    assert len(payloads) == 2
-    assert payloads[0]["embeds"][0] == {"image": {"url": BANNER_FREE_URL}}
-    assert payloads[0]["embeds"][1]["title"] == store_heading("Steam Free Games")
-    assert payloads[1]["embeds"][0]["title"] == store_heading("Epic Free Games")
-    for payload in payloads:
-        assert 1 <= len(payload["embeds"]) <= 10
-        assert any(embed.get("title") for embed in payload["embeds"])
-        assert sum(_embed_chars(embed) for embed in payload["embeds"]) <= 6000
-        banners = [
-            embed
-            for embed in payload["embeds"]
-            if embed.get("image", {}).get("url") == BANNER_FREE_URL and "title" not in embed
-        ]
-        if payload is payloads[0]:
-            assert len(banners) == 1
-        else:
-            assert banners == []
+    assert len(payloads) == 1
+    payload = payloads[0]
+    assert payload["embeds"][0] == {"image": {"url": BANNER_FREE_URL}}
+    titles = [embed.get("title") for embed in payload["embeds"][1:]]
+    assert store_heading("Steam Free Games") in titles
+    assert store_heading("Epic Free Games") in titles
+    assert 1 <= len(payload["embeds"]) <= 10
+    assert sum(_embed_chars(embed) for embed in payload["embeds"]) <= 6000
 
 
 def test_empty_deal_lists_never_post_a_banner_alone():

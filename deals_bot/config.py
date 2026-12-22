@@ -32,7 +32,6 @@ class Config:
     epic_min_discount_percent: int = 40
     epic_min_original_price_cents: int = 1000
     epic_max_topseller_rank: int = 100
-    deals_interval_hours: float = 72.0
     min_metacritic: int = 75
     ps_max_bestseller_rank: int = 200
     state_path: str = "state/seen.json"
@@ -241,12 +240,6 @@ def load_config(
     if epic_rank < 0:
         raise DealsError("epic.max_topseller_rank cannot be negative")
 
-    interval = _require_float(data.get("deals_interval_hours", 72), "deals_interval_hours")
-    if env.get("DEALS_INTERVAL_HOURS"):
-        interval = _require_float(env["DEALS_INTERVAL_HOURS"], "DEALS_INTERVAL_HOURS")
-    if interval <= 0:
-        raise DealsError("deals_interval_hours must be greater than 0")
-
     metacritic = _require_int(data.get("min_metacritic", 75), "min_metacritic")
     if env.get("MIN_METACRITIC"):
         metacritic = _require_int(env["MIN_METACRITIC"], "MIN_METACRITIC")
@@ -314,7 +307,6 @@ def load_config(
         epic_min_discount_percent=epic_discount,
         epic_min_original_price_cents=epic_price,
         epic_max_topseller_rank=epic_rank,
-        deals_interval_hours=interval,
         min_metacritic=metacritic,
         ps_max_bestseller_rank=bestseller_rank,
         state_path=state,

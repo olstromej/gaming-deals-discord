@@ -9,9 +9,9 @@ import pytest
 from deals_bot.cli import run
 from deals_bot.config import Config
 from deals_bot.filtering import choose_alerts
-from deals_bot.errors import DealsError, HttpError
+from deals_bot.errors import HttpError
 from deals_bot.format import BANNER_FREE_URL, BANNER_PAID_URL, store_heading
-from deals_bot.http_client import HttpClient
+from deals_bot.http_client import HttpClient, HttpResponse
 from deals_bot.state import load_state
 from tests.conftest import make_deal
 
@@ -19,14 +19,22 @@ from tests.conftest import make_deal
 class FakeClient:
     def __init__(self, fail_after=None):
         self.payloads = []
+        self.edits = []
         self.fail_after = fail_after
         self.pauses = []
+        self.next_id = 2000000000000000001
 
     def post_json(self, url, payload, headers=None):
         if self.fail_after is not None and len(self.payloads) >= self.fail_after:
             raise HttpError("discord down")
         self.payloads.append(payload)
-        return None
+        body = json.dumps({"id": str(self.next_id)}).encode("utf-8")
+        self.next_id += 1
+        return HttpResponse(200, body, {})
+
+    def patch_json(self, url, payload, headers=None):
+        self.edits.append((url, payload))
+        return HttpResponse(200, b"{}", {})
 
     def pause(self, seconds):
         self.pauses.append(seconds)
@@ -88,9 +96,16 @@ def test_seed_marks_everything_and_a_later_run_is_quiet(tmp_path, capsys):
     assert loaded.seeded is True
     assert set(loaded.seen) == {"steam:1:100:0", "psplus:2026-12"}
 
-    assert run(["--state", str(state)], {}, client, _fetch(deals)) == 0
-    assert "No new deals." in capsys.readouterr().out
+    env = {"DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/123/secret"}
+    assert run(["--state", str(state)], env, client, _fetch(deals)) == 0
+    assert client.payloads
+    first_posts = list(client.payloads)
+    client.payloads.clear()
+    client.edits.clear()
+    assert run(["--state", str(state)], env, client, _fetch(deals)) == 0
     assert client.payloads == []
+    assert client.edits == []
+    assert first_posts
 
 
 def test_dry_run_prints_items_without_saving_or_posting(tmp_path, capsys):
@@ -110,7 +125,7 @@ def test_dry_run_prints_items_without_saving_or_posting(tmp_path, capsys):
     assert f"[banner] {BANNER_FREE_URL}" in out
     assert f"[{store_heading('Steam Free Games')}]" in out
     assert "https://store.steampowered.com/app/9" in out
-    assert "Would post 1 message" in out
+    assert "Free Loot: would post" in out
     assert "has not been seeded" in out
     assert not state.exists()
     assert client.payloads == []
@@ -137,13 +152,17 @@ def test_seeded_run_posts_only_new_keys_and_a_deeper_discount_is_new(tmp_path):
         "DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/123/secret",
     }
     assert run(["--state", str(state), "--max-deals", "10"], env, client, _fetch([original, deeper])) == 0
-    assert len(client.payloads) == 1
-    assert client.payloads[0]["allowed_mentions"] == {"parse": []}
-    assert client.payloads[0]["embeds"][0] == {"image": {"url": BANNER_PAID_URL}}
-    digest = client.payloads[0]["embeds"][1]
+    paid = next(
+        payload
+        for payload in client.payloads
+        if payload["embeds"][0] == {"image": {"url": BANNER_PAID_URL}}
+    )
+    assert paid["allowed_mentions"] == {"parse": []}
+    digest = paid["embeds"][1]
     assert digest["title"] == store_heading("Steam Top Deals")
     assert "[Sale](https://store.steampowered.com/app/1)" in digest["description"]
     assert "`-90%`" in digest["description"]
+    assert "`-75%`" in digest["description"]
     assert "https://store.steampowered.com/app/1" in digest["description"]
     assert "secret" not in json.dumps(client.payloads)
     assert "steam:5:90:10" in load_state(state).seen
@@ -186,9 +205,9 @@ def test_batches_of_one_record_a_partial_send(tmp_path):
         _fetch(deals),
     )
     assert code == 1
-    seen = load_state(state).seen
-    assert "steam:1:100:0" in seen
-    assert "epic:2:100:0" not in seen
+    loaded = load_state(state)
+    assert loaded.boards.get("free")
+    assert "epic:2:100:0" not in loaded.seen or loaded.boards.get("paid") is None
     assert len(client.payloads) == 1
     assert client.pauses == [0]
 
@@ -203,8 +222,7 @@ def test_missing_webhook_does_not_mark_deals_seen(tmp_path):
         price="Free",
     )
     assert run(["--seed", "--state", str(state)], {}, FakeClient(), _fetch([])) == 0
-    with pytest.raises(DealsError):
-        run(["--state", str(state)], {}, FakeClient(), _fetch([free]))
+    assert run(["--state", str(state)], {}, FakeClient(), _fetch([free])) == 1
     assert load_state(state).seen == {}
 
 

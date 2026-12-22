@@ -1,4 +1,4 @@
-"""When the paid-deals roundup and the scheduled full scan are allowed to go out."""
+"""When the scheduled full scan is allowed to go out."""
 
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -10,24 +10,6 @@ EASTERN = ZoneInfo("America/New_York")
 # the cadence out to 7 hours or more.
 FULL_CHECK_INTERVAL_HOURS = 6
 FULL_CHECK_SLACK_HOURS = 1
-
-
-def deals_due(
-    last_deals_post: datetime | None,
-    now: datetime,
-    interval_hours: float,
-) -> tuple[bool, datetime | None]:
-    """Return whether a roundup may post, and the next eligible time if it may not.
-
-    ``next_at`` is None when the roundup has never been posted.
-    """
-
-    if last_deals_post is None:
-        return True, None
-    if last_deals_post.tzinfo is None:
-        last_deals_post = last_deals_post.replace(tzinfo=timezone.utc)
-    next_at = last_deals_post + timedelta(hours=interval_hours)
-    return now >= next_at, next_at
 
 
 def full_check_due(

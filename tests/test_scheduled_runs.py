@@ -52,10 +52,11 @@ def test_missed_slot_is_recovered_by_a_later_scheduled_attempt(tmp_path, capsys)
 
     assert run(["--scheduled", "--state", str(state)], ENV, client, fetch) == 0
     assert scanned["n"] == 1
-    assert "No new deals." in capsys.readouterr().out
     loaded = load_state(state)
     assert loaded.last_full_check is not None
     assert loaded.last_full_check > stale
+    assert loaded.boards["free"]
+    assert loaded.boards["paid"]
 
 
 def test_recent_success_skips_the_scan_but_still_cleans_up(tmp_path, capsys):
@@ -84,9 +85,12 @@ def test_recent_success_skips_the_scan_but_still_cleans_up(tmp_path, capsys):
     assert run(["--scheduled", "--state", str(state)], ENV, client, _scan_bomb) == 0
     out = capsys.readouterr().out
     assert "Skipping the deal scan" in out
-    assert client.deletes == [PAID_ID]
+    assert client.deletes == []
+    assert client.edits
+    assert client.edits[0][1]["embeds"][1]["description"] == "Nothing is on offer right now."
     loaded = load_state(state)
-    assert PAID_ID not in loaded.messages
+    assert PAID_ID in loaded.messages
+    assert loaded.messages[PAID_ID]["deals"] == []
     assert ended.key in loaded.seen
     assert loaded.last_full_check is not None
     assert abs((loaded.last_full_check - recent).total_seconds()) < 2

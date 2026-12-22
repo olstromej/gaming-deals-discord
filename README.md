@@ -289,14 +289,16 @@ A Steam or PlayStation source that fails (HTTP error, a PlayStation hash Sony ha
 
 `.github/workflows/tests.yml` runs pytest on push and on pull requests.
 
-`.github/workflows/deals.yml` runs every 6 hours (`17 */6 * * *`) and can also be started by hand.
+`.github/workflows/deals.yml` starts every hour at minute 17 (`17 * * * *`) and can also be started by hand. GitHub scheduling is best effort: a slot can start hours late, or GitHub can drop it. The hourly attempts are there so a missed start is recovered by the next one that actually runs.
+
+A full store scan, and any new posts, still happen about every 6 hours. The time of the last successful full check is stored in `state/seen.json` as `last_full_check`. A scheduled attempt that finds a successful check from the last 5 hours skips the scan, still cleans up ended deals, and exits successfully. The 5-hour window leaves room for start-time jitter so the cadence does not drift to 7 hours or more. A failed check does not update `last_full_check`, so the next attempt retries. Manual **run**, **seed**, and **adopt** always do their job and are never skipped by that recency check. Overlapping runs still wait on the `deal-alerts` concurrency group. The workflow commits `state/seen.json` only when that file changed, so an hourly skip with nothing to clean up does not create a commit.
 
 1. Add the repository secret `DISCORD_WEBHOOK_URL` (or `DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID`).
 2. On the Actions tab, run **Deal alerts** once with the mode set to **seed**. That commits `state/seen.json` and posts nothing.
 3. To start cleaning the two posts from before tracking, run **Deal alerts** with mode **adopt** and `message_ids` set to `1584765726319972493,1584765736151416935`. That reads those messages and commits the tracked records. It does not edit or repost them.
-4. Later scheduled runs clean up ended deals, post only new items, and commit the updated state file.
+4. Later scheduled attempts clean up ended deals on every start. About every 6 hours they also scan the stores, post only new items, and commit the updated state file.
 
-Until that seed has been committed, the scheduled run exits on purpose and posts nothing.
+Until that seed has been committed, the scheduled run exits on purpose and posts nothing. Existing `state/seen.json` files without `last_full_check` still load. The next successful full check writes that field. No reseed is required.
 
 The default branch has to allow GitHub Actions to push. The workflow uses `GITHUB_TOKEN` with `contents: write`.
 

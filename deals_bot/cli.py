@@ -16,7 +16,7 @@ from deals_bot.filtering import choose_alerts
 from deals_bot.format import alert_batches, message_payloads, render_alerts, render_roundup
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
-from deals_bot.schedule import deals_due, format_eastern
+from deals_bot.schedule import deals_due, format_eastern, full_check_due
 from deals_bot.sources.steam import enrich_steam_sale_ends
 from deals_bot.state import load_state, save_state
 from deals_bot.tracking import banner_url_from_payload, track_message
@@ -117,6 +117,11 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="With --dry-run, show the deals roundup even when the roundup interval would skip it.",
     )
+    parser.add_argument(
+        "--scheduled",
+        action="store_true",
+        help="Scheduled attempt: clean up ended deals, and skip the full scan when a recent successful check is already recorded.",
+    )
     return parser
 
 
@@ -138,6 +143,8 @@ def run(
         raise DealsError("Use either --dry-run or --seed, not both")
     if args.seed and args.adopt:
         raise DealsError("Use either --seed or --adopt, not both")
+    if args.scheduled and (args.seed or args.adopt):
+        raise DealsError("Use --scheduled only for a normal run, not --seed or --adopt")
     if args.force_deals and not args.dry_run:
         raise DealsError("--force-deals only works with --dry-run")
     config = load_config(
@@ -183,6 +190,17 @@ def run(
             print(f"Cleanup failed: {exc}", file=sys.stderr)
         if cleanup_changed and not args.dry_run:
             save_state(state_path, state)
+
+    now = datetime.now(timezone.utc)
+    if args.scheduled and state.seeded:
+        due, next_at = full_check_due(state.last_full_check, now)
+        if not due:
+            when = format_eastern(next_at) if next_at is not None else "later"
+            print(
+                "Recent successful full check is still fresh. "
+                f"Skipping the deal scan until about {when}."
+            )
+            return 0
 
     scanned = fetch(config, client)
     deals = choose_alerts(scanned, config)
@@ -257,6 +275,7 @@ def run(
 
     if not posting_free and not posting_paid:
         print("No new deals.")
+        _record_full_check(state_path, state, now)
         return 0
 
     stamp = _now()
@@ -315,12 +334,20 @@ def run(
     if paid_sent:
         state.mark(posting_paid, stamp)
         state.last_deals_post = now
+    state.last_full_check = now
     save_state(state_path, state)
     posted = len(alert_batches(posting_free, config.discord_batch_size)) + (
         1 if paid_sent else 0
     )
     print(f"Posted {posted} message(s).")
     return 0
+
+
+def _record_full_check(state_path: Path, state, now: datetime) -> None:
+    """Remember a successful full scan so later scheduled attempts can skip it."""
+
+    state.last_full_check = now
+    save_state(state_path, state)
 
 
 def _print_deals_schedule(*, enabled: bool, due: bool, next_at: datetime | None, forced: bool) -> None:

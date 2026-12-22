@@ -6,7 +6,7 @@ from pathlib import Path
 
 from deals_bot.cli import run
 from deals_bot.config import load_config
-from deals_bot.schedule import deals_due, format_eastern, format_sale_end_eastern
+from deals_bot.schedule import deals_due, format_eastern, format_sale_end_eastern, full_check_due
 from deals_bot.state import load_state
 from tests.conftest import make_deal
 
@@ -22,6 +22,19 @@ def test_roundup_is_due_after_the_72_hour_interval():
     assert deals_due(last, almost, 72)[0] is False
     assert deals_due(last, ready, 72)[0] is True
     assert deals_due(None, ready, 72) == (True, None)
+
+
+def test_full_check_is_due_after_the_slack_window_and_missing_success_is_due():
+    last = datetime(2026, 12, 22, 6, 20, tzinfo=timezone.utc)
+    too_soon = last + timedelta(hours=4)
+    ready = last + timedelta(hours=5)
+    drifted = last + timedelta(hours=7)
+    due, nxt = full_check_due(last, too_soon)
+    assert due is False
+    assert nxt == last + timedelta(hours=6)
+    assert full_check_due(last, ready)[0] is True
+    assert full_check_due(last, drifted)[0] is True
+    assert full_check_due(None, ready) == (True, None)
 
 
 def test_repo_config_sets_the_roundup_interval_to_72_hours():

@@ -14,6 +14,7 @@ class State:
     seeded: bool
     seen: dict[str, dict[str, str]]
     last_deals_post: datetime | None = None
+    last_full_check: datetime | None = None
     messages: dict[str, dict] = field(default_factory=dict)
 
     def unseen(self, deals: list[Deal]) -> list[Deal]:
@@ -80,6 +81,7 @@ def load_state(path: Path) -> State:
         seeded=bool(data.get("seeded", False)),
         seen=seen,
         last_deals_post=_parse_time(data.get("last_deals_post")),
+        last_full_check=_parse_time(data.get("last_full_check")),
         messages=messages,
     )
 
@@ -111,6 +113,7 @@ def save_state(path: Path, state: State) -> None:
         "version": 1,
         "seeded": state.seeded,
         "last_deals_post": _format_time(state.last_deals_post),
+        "last_full_check": _format_time(state.last_full_check),
         "seen": {key: state.seen[key] for key in sorted(state.seen)},
         "messages": {key: state.messages[key] for key in sorted(state.messages)},
     }

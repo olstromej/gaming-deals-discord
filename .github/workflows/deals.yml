@@ -2,8 +2,11 @@ name: Deal alerts
 
 on:
   schedule:
-    # Every 6 hours, offset from the top of the hour.
-    - cron: "17 */6 * * *"
+    # Hourly, offset from the top of the hour. GitHub scheduling is best
+    # effort: a slot can start hours late or be dropped. Extra attempts
+    # recover a missed scan. The bot itself keeps full scans about 6 hours
+    # apart and still cleans up ended deals on every attempt.
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -42,10 +45,13 @@ jobs:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
           ADOPT_MESSAGE_IDS: ${{ github.event.inputs.message_ids }}
+          DEAL_MODE: ${{ github.event.inputs.mode }}
         run: |
-          if [ "${{ github.event.inputs.mode }}" = "seed" ]; then
+          if [ "${GITHUB_EVENT_NAME}" = "schedule" ]; then
+            python -m deals_bot --scheduled
+          elif [ "${DEAL_MODE}" = "seed" ]; then
             python -m deals_bot --seed
-          elif [ "${{ github.event.inputs.mode }}" = "adopt" ]; then
+          elif [ "${DEAL_MODE}" = "adopt" ]; then
             python -m deals_bot --adopt "${ADOPT_MESSAGE_IDS}"
           else
             python -m deals_bot

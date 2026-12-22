@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-22T19:47:18Z",
+  "last_full_check": "2026-12-22T20:47:26Z",
   "seen": {
     "epic-deal:e7f4ac33ff3d4ce4b243075f0b5dba84:e6a2f923552f4d82b323ea2e03a261e1:60:2027-01-07T16:00:00Z": {
       "title": "EA SPORTS FC\u2122 27",
@@ -292,10 +292,10 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 332910,
+          "review_count": 332924,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 16
+          "popularity": 17
         },
         {
           "key": "steam-deal:1771300:1799085600",
@@ -312,10 +312,10 @@
           "url": "https://store.steampowered.com/app/1771300",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 70512,
+          "review_count": 70513,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 23
+          "popularity": 24
         },
         {
           "key": "steam-deal:3240220:1799085600",
@@ -332,10 +332,10 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 88543,
+          "review_count": 88551,
           "review_label": "Very Positive",
           "percent_positive": 82,
-          "popularity": 26
+          "popularity": 27
         },
         {
           "key": "steam-deal:227300:1799085600",
@@ -352,7 +352,7 @@
           "url": "https://store.steampowered.com/app/227300",
           "blurb": "Steam deal.",
           "original_price_cents": 1999,
-          "review_count": 149263,
+          "review_count": 149270,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 97,
           "popularity": 28

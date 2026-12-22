@@ -175,3 +175,26 @@ class HttpClient:
             detail = response.body[:180].decode("utf-8", "replace")
             raise HttpError(f"HTTP {response.status} from {safe_url(url)}: {detail}")
         return response
+
+    def patch_json(
+        self,
+        url: str,
+        payload: dict,
+        headers: dict[str, str] | None = None,
+    ) -> HttpResponse:
+        merged = {"Content-Type": "application/json"}
+        if headers:
+            merged.update(headers)
+        body = json.dumps(payload).encode("utf-8")
+        response = self.request("PATCH", url, headers=merged, body=body)
+        if response.status < 200 or response.status >= 300:
+            detail = response.body[:180].decode("utf-8", "replace")
+            raise HttpError(f"HTTP {response.status} from {safe_url(url)}: {detail}")
+        return response
+
+    def delete(self, url: str, headers: dict[str, str] | None = None) -> HttpResponse:
+        response = self.request("DELETE", url, headers=headers)
+        if response.status < 200 or response.status >= 300:
+            detail = response.body[:180].decode("utf-8", "replace")
+            raise HttpError(f"HTTP {response.status} from {safe_url(url)}: {detail}")
+        return response

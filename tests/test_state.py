@@ -27,6 +27,18 @@ def test_unseen_mark_and_round_trip(tmp_path):
     assert not (tmp_path / "seen.json.tmp").exists()
 
 
+def test_old_state_without_messages_loads(tmp_path):
+    path = tmp_path / "seen.json"
+    path.write_text(
+        '{"version": 1, "seeded": true, "seen": {"steam:1:80:0": {"title": "First", "source": "steam", "seen_at": "2026-12-13T00:00:00Z"}}}',
+        encoding="utf-8",
+    )
+    loaded = load_state(path)
+    assert loaded.seeded is True
+    assert loaded.messages == {}
+    assert "steam:1:80:0" in loaded.seen
+
+
 def test_same_game_with_a_new_discount_is_not_the_same_key():
     sale = make_deal(key="steam:5:75:100", discount_percent=75)
     deeper = make_deal(key="steam:5:90:100", discount_percent=90, title="Same Game")

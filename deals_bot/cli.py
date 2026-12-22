@@ -6,9 +6,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from deals_bot.adopt import adopt_messages
+from deals_bot.cleanup import run_cleanup
 from deals_bot.collect import collect_deals
 from deals_bot.config import load_config, load_dotenv
-from deals_bot.discord import deliver, post_payload
+from deals_bot.discord import deliver, parse_message_ids, post_payload
 from deals_bot.errors import DealsError, PartialDelivery
 from deals_bot.filtering import choose_alerts
 from deals_bot.format import alert_batches, message_payloads, render_alerts, render_roundup
@@ -17,6 +19,7 @@ from deals_bot.models import Deal
 from deals_bot.schedule import deals_due, format_eastern
 from deals_bot.sources.steam import enrich_steam_sale_ends
 from deals_bot.state import load_state, save_state
+from deals_bot.tracking import banner_url_from_payload, track_message
 
 
 def _now() -> str:
@@ -88,6 +91,11 @@ def _parser() -> argparse.ArgumentParser:
         help="Mark every current deal as seen without posting.",
     )
     parser.add_argument(
+        "--adopt",
+        metavar="MESSAGE_IDS",
+        help="Track existing Discord messages by id. Does not edit or repost them.",
+    )
+    parser.add_argument(
         "--min-discount",
         type=int,
         help="Minimum percent off for paid deals. Default is 75.",
@@ -112,6 +120,13 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _remember_messages(state, records: list[dict]) -> None:
+    for record in records:
+        message_id = str(record.get("id") or "")
+        if message_id:
+            state.messages[message_id] = record
+
+
 def run(
     argv: list[str],
     env: dict[str, str],
@@ -121,6 +136,8 @@ def run(
     args = _parser().parse_args(argv)
     if args.dry_run and args.seed:
         raise DealsError("Use either --dry-run or --seed, not both")
+    if args.seed and args.adopt:
+        raise DealsError("Use either --seed or --adopt, not both")
     if args.force_deals and not args.dry_run:
         raise DealsError("--force-deals only works with --dry-run")
     config = load_config(
@@ -133,6 +150,40 @@ def run(
     )
     state_path = Path(config.state_path)
     state = load_state(state_path)
+
+    if args.adopt:
+        parse_message_ids(args.adopt)
+        adopted = adopt_messages(
+            state,
+            args.adopt,
+            client=client,
+            env=env,
+            dry_run=args.dry_run,
+        )
+        if not args.dry_run:
+            save_state(state_path, state)
+        print(
+            f"Adopted {adopted} message(s). Nothing was edited or posted."
+        )
+        return 0
+
+    cleanup_changed = False
+    if not args.seed:
+        try:
+            cleanup_changed = run_cleanup(
+                state,
+                client=client,
+                config=config,
+                env=env,
+                dry_run=args.dry_run,
+            )
+        except DealsError as exc:
+            print(f"Cleanup failed: {exc}", file=sys.stderr)
+        except Exception as exc:
+            print(f"Cleanup failed: {exc}", file=sys.stderr)
+        if cleanup_changed and not args.dry_run:
+            save_state(state_path, state)
+
     scanned = fetch(config, client)
     deals = choose_alerts(scanned, config)
     if config.enable_deals:
@@ -208,19 +259,23 @@ def run(
         print("No new deals.")
         return 0
 
+    stamp = _now()
     paid_sent = False
     try:
         if posting_free:
-            deliver(
+            _count, records = deliver(
                 client,
                 posting_free,
                 batch_size=config.discord_batch_size,
                 pause_seconds=config.discord_pause_seconds,
                 env=env,
+                posted_at=stamp,
             )
+            _remember_messages(state, records)
     except PartialDelivery as exc:
         posted_free = exc.sent_deals or posting_free[: exc.sent_count]
-        state.mark(posted_free, _now())
+        state.mark(posted_free, stamp)
+        _remember_messages(state, exc.sent_messages)
         save_state(state_path, state)
         print(f"error: {exc}", file=sys.stderr)
         print(
@@ -233,20 +288,32 @@ def run(
             if posting_free:
                 client.pause(config.discord_pause_seconds)
             payload = message_payloads(posting_paid, config.discord_batch_size)[0]
-            post_payload(client, payload, env=env)
+            message_id = post_payload(client, payload, env=env)
             paid_sent = True
+            if message_id:
+                _remember_messages(
+                    state,
+                    [
+                        track_message(
+                            message_id,
+                            posting_paid,
+                            banner_url=banner_url_from_payload(payload),
+                            posted_at=stamp,
+                        )
+                    ],
+                )
     except DealsError as exc:
         if posting_free:
-            state.mark(posting_free, _now())
+            state.mark(posting_free, stamp)
             save_state(state_path, state)
             print(f"error: {exc}", file=sys.stderr)
             print("Saved the free-game posts. The deals roundup was not sent.", file=sys.stderr)
             return 1
         raise
 
-    state.mark(posting_free, _now())
+    state.mark(posting_free, stamp)
     if paid_sent:
-        state.mark(posting_paid, _now())
+        state.mark(posting_paid, stamp)
         state.last_deals_post = now
     save_state(state_path, state)
     posted = len(alert_batches(posting_free, config.discord_batch_size)) + (

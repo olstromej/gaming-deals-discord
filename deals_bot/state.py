@@ -1,7 +1,7 @@
 """Remember which deals have already been alerted."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -14,6 +14,7 @@ class State:
     seeded: bool
     seen: dict[str, dict[str, str]]
     last_deals_post: datetime | None = None
+    messages: dict[str, dict] = field(default_factory=dict)
 
     def unseen(self, deals: list[Deal]) -> list[Deal]:
         return [deal for deal in deals if deal.key not in self.seen]
@@ -74,11 +75,34 @@ def load_state(path: Path) -> State:
             "source": str(value.get("source") or ""),
             "seen_at": str(value.get("seen_at") or ""),
         }
+    messages = _load_messages(data.get("messages"), path)
     return State(
         seeded=bool(data.get("seeded", False)),
         seen=seen,
         last_deals_post=_parse_time(data.get("last_deals_post")),
+        messages=messages,
     )
+
+
+def _load_messages(raw: object, path: Path) -> dict[str, dict]:
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise DealsError(f"State file has an unexpected shape: {path}")
+    messages: dict[str, dict] = {}
+    for key, value in raw.items():
+        if not isinstance(key, str) or not isinstance(value, dict):
+            raise DealsError(f"State file has an unexpected shape: {path}")
+        deals = value.get("deals") or []
+        if not isinstance(deals, list):
+            raise DealsError(f"State file has an unexpected shape: {path}")
+        messages[key] = {
+            "id": str(value.get("id") or key),
+            "posted_at": str(value.get("posted_at") or ""),
+            "banner_url": value.get("banner_url") or None,
+            "deals": [deal for deal in deals if isinstance(deal, dict)],
+        }
+    return messages
 
 
 def save_state(path: Path, state: State) -> None:
@@ -88,6 +112,7 @@ def save_state(path: Path, state: State) -> None:
         "seeded": state.seeded,
         "last_deals_post": _format_time(state.last_deals_post),
         "seen": {key: state.seen[key] for key in sorted(state.seen)},
+        "messages": {key: state.messages[key] for key in sorted(state.messages)},
     }
     text = json.dumps(payload, indent=2) + "\n"
     temporary = path.with_suffix(path.suffix + ".tmp")

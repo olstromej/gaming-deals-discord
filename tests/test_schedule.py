@@ -144,7 +144,9 @@ def test_roundup_is_skipped_before_72_hours_and_free_alerts_still_post(tmp_path)
         for payload in client.payloads
         for embed in payload.get("embeds", [])
     ]
-    assert "Free Weekend Game" in titles
+    descriptions = json.dumps(client.payloads)
+    assert "Steam Free Games" in titles
+    assert "Free Weekend Game" in descriptions
     assert "PlayStation Plus Essential — December 2026" in titles
     assert "Steam Top Deals" not in titles
     assert "Resident Evil 4" not in json.dumps(client.payloads)

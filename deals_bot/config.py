@@ -28,6 +28,10 @@ class Config:
     steam_min_percent_positive: int = 80
     steam_max_deals: int = 5
     ps_max_deals: int = 3
+    epic_max_deals: int = 3
+    epic_min_discount_percent: int = 40
+    epic_min_original_price_cents: int = 1000
+    epic_max_topseller_rank: int = 100
     deals_interval_hours: float = 72.0
     min_metacritic: int = 75
     ps_max_bestseller_rank: int = 200
@@ -129,9 +133,15 @@ def load_config(
 
     steam = data.get("steam") or {}
     playstation = data.get("playstation") or {}
+    epic = data.get("epic") or {}
     discord = data.get("discord") or {}
-    if not isinstance(steam, dict) or not isinstance(playstation, dict) or not isinstance(discord, dict):
-        raise DealsError("steam, playstation, and discord config values must be objects")
+    if (
+        not isinstance(steam, dict)
+        or not isinstance(playstation, dict)
+        or not isinstance(epic, dict)
+        or not isinstance(discord, dict)
+    ):
+        raise DealsError("steam, playstation, epic, and discord config values must be objects")
 
     enable_deals = _as_bool(data.get("enable_deals", True), "enable_deals")
     if "ENABLE_DEALS" in env:
@@ -209,6 +219,28 @@ def load_config(
     if ps_cap < 0:
         raise DealsError("playstation.max_deals cannot be negative")
 
+    epic_cap = _require_int(epic.get("max_deals", 3), "epic.max_deals")
+    if env.get("EPIC_MAX_DEALS"):
+        epic_cap = _require_int(env["EPIC_MAX_DEALS"], "EPIC_MAX_DEALS")
+    if epic_cap < 0:
+        raise DealsError("epic.max_deals cannot be negative")
+
+    epic_discount = _require_int(epic.get("min_discount_percent", 40), "epic.min_discount_percent")
+    if env.get("EPIC_MIN_DISCOUNT_PERCENT"):
+        epic_discount = _require_int(env["EPIC_MIN_DISCOUNT_PERCENT"], "EPIC_MIN_DISCOUNT_PERCENT")
+    if epic_discount < 1 or epic_discount > 99:
+        raise DealsError("epic.min_discount_percent must be from 1 to 99")
+
+    epic_price = dollars_to_cents(epic.get("min_original_price", 10), "epic.min_original_price")
+    if env.get("EPIC_MIN_ORIGINAL_PRICE"):
+        epic_price = dollars_to_cents(env["EPIC_MIN_ORIGINAL_PRICE"], "EPIC_MIN_ORIGINAL_PRICE")
+
+    epic_rank = _require_int(epic.get("max_topseller_rank", 100), "epic.max_topseller_rank")
+    if env.get("EPIC_MAX_TOPSELLER_RANK"):
+        epic_rank = _require_int(env["EPIC_MAX_TOPSELLER_RANK"], "EPIC_MAX_TOPSELLER_RANK")
+    if epic_rank < 0:
+        raise DealsError("epic.max_topseller_rank cannot be negative")
+
     interval = _require_float(data.get("deals_interval_hours", 72), "deals_interval_hours")
     if env.get("DEALS_INTERVAL_HOURS"):
         interval = _require_float(env["DEALS_INTERVAL_HOURS"], "DEALS_INTERVAL_HOURS")
@@ -278,6 +310,10 @@ def load_config(
         steam_min_percent_positive=steam_positive,
         steam_max_deals=steam_cap,
         ps_max_deals=ps_cap,
+        epic_max_deals=epic_cap,
+        epic_min_discount_percent=epic_discount,
+        epic_min_original_price_cents=epic_price,
+        epic_max_topseller_rank=epic_rank,
         deals_interval_hours=interval,
         min_metacritic=metacritic,
         ps_max_bestseller_rank=bestseller_rank,

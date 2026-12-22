@@ -148,6 +148,18 @@ class HttpClient:
             raise HttpError(f"HTTP {response.status} from {safe_url(url)}")
         return response.body
 
+    def post_json_data(
+        self,
+        url: str,
+        payload: dict,
+        headers: dict[str, str] | None = None,
+    ) -> object:
+        response = self.post_json(url, payload, headers=headers)
+        try:
+            return json.loads(response.body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise HttpError(f"Expected JSON from {safe_url(url)}") from exc
+
     def post_json(
         self,
         url: str,

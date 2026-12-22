@@ -169,8 +169,93 @@ def _dollars(cents: int) -> str:
     return f"${cents / 100:.2f}"
 
 
+def normalize_title(title: str) -> str:
+    text = (title or "").casefold()
+    for mark in ("™", "®", "©"):
+        text = text.replace(mark, "")
+    text = re.sub(r"[^a-z0-9]+", " ", text)
+    return " ".join(text.split())
+
+
+def _sale_cents(deal: Deal) -> int | None:
+    return price_to_cents(deal.price)
+
+
+def epic_deal_funnel(
+    deals: list[Deal],
+    config: Config,
+    steam_picked: list[Deal],
+) -> tuple[list[Deal], list[str]]:
+    """Keep notable Epic top sellers and drop Steam overlaps unless Epic is cheaper."""
+
+    current = [deal for deal in deals if deal.kind == "deal" and deal.source == "epic"]
+    notes = [
+        "Epic deal filter "
+        f"({_dollars(config.epic_min_original_price_cents)} minimum, "
+        f"{config.epic_min_discount_percent}%+):"
+    ]
+    notes.append(f"  {len(current):5d}  top-seller rows scanned")
+
+    def cut(label: str, predicate) -> None:
+        nonlocal current
+        kept = [deal for deal in current if predicate(deal)]
+        removed = len(current) - len(kept)
+        current = kept
+        notes.append(f"  {len(current):5d}  after {label} ({removed} removed)")
+
+    cut("keeping base games only", lambda deal: deal.base_game)
+    cut(
+        f"discount at least {config.epic_min_discount_percent}%",
+        lambda deal: (deal.discount_percent or 0) >= config.epic_min_discount_percent
+        and (deal.discount_percent or 0) < 100,
+    )
+    cut(
+        f"regular price at least {_dollars(config.epic_min_original_price_cents)}",
+        lambda deal: (_original_cents(deal) or 0) >= config.epic_min_original_price_cents,
+    )
+    if config.epic_max_topseller_rank > 0:
+        cut(
+            f"Epic top-seller rank at most {config.epic_max_topseller_rank}",
+            lambda deal: deal.popularity is not None
+            and deal.popularity <= config.epic_max_topseller_rank,
+        )
+
+    steam_by_title = {normalize_title(deal.title): deal for deal in steam_picked}
+
+    def cheaper_or_unique(deal: Deal) -> bool:
+        steam = steam_by_title.get(normalize_title(deal.title))
+        if steam is None:
+            return True
+        epic_price = _sale_cents(deal)
+        steam_price = _sale_cents(steam)
+        if epic_price is None or steam_price is None:
+            return False
+        return epic_price < steam_price
+
+    cut("dropping Steam overlaps unless Epic is cheaper", cheaper_or_unique)
+    ranked = sorted(
+        current,
+        key=lambda deal: (
+            deal.popularity if deal.popularity is not None else 10**9,
+            -(deal.discount_percent or 0),
+            deal.title.casefold(),
+            deal.key,
+        ),
+    )
+    if config.epic_max_deals > 0:
+        picked = ranked[: config.epic_max_deals]
+    else:
+        picked = ranked
+    notes.append(
+        f"  {len(picked):5d}  selected, ranked by Epic top-seller position, then discount "
+        f"(cap {config.epic_max_deals if config.epic_max_deals > 0 else len(ranked)}, "
+        f"{len(ranked) - len(picked)} left out)"
+    )
+    return picked, notes
+
+
 def choose_alerts(deals: list[Deal], config: Config) -> AlertSelection:
-    """Keep free games and PS Plus months. Steam deals only when enable_deals is on."""
+    """Keep free games and PS Plus months. Paid deals only when enable_deals is on."""
 
     always = [deal for deal in deals if deal.kind in {"free_to_keep", "psplus"}]
     picked: list[Deal] = []
@@ -194,6 +279,9 @@ def choose_alerts(deals: list[Deal], config: Config) -> AlertSelection:
         if config.ps_max_deals > 0:
             pool = pool[: config.ps_max_deals]
         picked.extend(pool)
+        epic_picked, epic_notes = epic_deal_funnel(deals, config, steam_picked)
+        picked.extend(epic_picked)
+        notes.extend(epic_notes)
     else:
         notes = ["Paid Steam deal alerts are off (enable_deals is false)."]
     return AlertSelection(_order(always + picked), notes)
@@ -207,8 +295,10 @@ def _order(deals: list[Deal]) -> list[Deal]:
             group = 1
         elif deal.source == "ps_store":
             group = 2
-        else:
+        elif deal.source == "epic" and deal.kind == "deal":
             group = 3
+        else:
+            group = 4
         if deal.source == "steam" and deal.kind == "deal":
             secondary = (
                 deal.popularity if deal.popularity is not None else 10**9,
@@ -216,6 +306,12 @@ def _order(deals: list[Deal]) -> list[Deal]:
                 -(deal.discount_percent or 0),
             )
         elif deal.source == "ps_store" and deal.kind == "deal":
+            secondary = (
+                deal.popularity if deal.popularity is not None else 10**9,
+                -(deal.discount_percent or 0),
+                0,
+            )
+        elif deal.source == "epic" and deal.kind == "deal":
             secondary = (
                 deal.popularity if deal.popularity is not None else 10**9,
                 -(deal.discount_percent or 0),

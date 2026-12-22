@@ -11,7 +11,7 @@ from deals_bot.config import load_config, load_dotenv
 from deals_bot.discord import deliver, post_payload
 from deals_bot.errors import DealsError, PartialDelivery
 from deals_bot.filtering import choose_alerts
-from deals_bot.format import message_payloads, render_deal, render_roundup
+from deals_bot.format import alert_batches, message_payloads, render_alerts, render_roundup
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
 from deals_bot.schedule import deals_due, format_eastern
@@ -31,6 +31,7 @@ def _counts(deals: list[Deal]) -> dict[str, int]:
         "ps_free": 0,
         "ps_store": 0,
         "epic_free": 0,
+        "epic_deals": 0,
     }
     for deal in deals:
         if deal.kind == "psplus":
@@ -43,6 +44,8 @@ def _counts(deals: list[Deal]) -> dict[str, int]:
             counts["ps_free"] += 1
         elif deal.source == "ps_store":
             counts["ps_store"] += 1
+        elif deal.source == "epic":
+            counts["epic_deals"] += 1
         elif deal.source == "steam":
             counts["steam_deals"] += 1
     return counts
@@ -66,6 +69,7 @@ def _summary(chosen: list[Deal], *, deals_enabled: bool) -> str:
     if deals_enabled:
         lines.append(f"Steam notable deals: {picked['steam_deals']}")
         lines.append(f"PlayStation Store notable deals: {picked['ps_store']}")
+        lines.append(f"Epic Games Store notable deals: {picked['epic_deals']}")
     return "\n".join(lines)
 
 
@@ -176,14 +180,15 @@ def run(
         if config.enable_deals and show_paid:
             for note in getattr(deals, "notes", []):
                 print(note)
-        messages = len(posting_free) + (1 if posting_paid else 0)
+        preview = list(posting_free) + list(posting_paid)
+        messages = len(alert_batches(preview, config.discord_batch_size))
         if messages == 0:
             print("No new deals.")
             return 0
         print(f"Would post {messages} message(s).")
-        for index, deal in enumerate(posting_free, start=1):
+        if posting_free:
             print()
-            print(render_deal(deal, index))
+            print(render_alerts(posting_free, config.discord_batch_size))
         if posting_paid:
             print()
             print(render_roundup(posting_paid))
@@ -214,11 +219,12 @@ def run(
                 env=env,
             )
     except PartialDelivery as exc:
-        state.mark(posting_free[: exc.sent_count], _now())
+        posted_free = exc.sent_deals or posting_free[: exc.sent_count]
+        state.mark(posted_free, _now())
         save_state(state_path, state)
         print(f"error: {exc}", file=sys.stderr)
         print(
-            f"Saved {exc.sent_count} posted deals so they are not sent again.",
+            f"Saved {len(posted_free)} posted deals so they are not sent again.",
             file=sys.stderr,
         )
         return 1
@@ -243,7 +249,9 @@ def run(
         state.mark(posting_paid, _now())
         state.last_deals_post = now
     save_state(state_path, state)
-    posted = len(posting_free) + (1 if paid_sent else 0)
+    posted = len(alert_batches(posting_free, config.discord_batch_size)) + (
+        1 if paid_sent else 0
+    )
     print(f"Posted {posted} message(s).")
     return 0
 

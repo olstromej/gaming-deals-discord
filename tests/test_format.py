@@ -3,13 +3,14 @@
 from datetime import datetime, timezone
 
 from deals_bot.format import (
+    EPIC_COLOR,
     PLAYSTATION_COLOR,
+    PSPLUS_COLOR,
     STEAM_COLOR,
-    embed_for,
     markdown_title_link,
     message_payloads,
     paid_roundup_embeds,
-    render_deal,
+    render_alerts,
     render_roundup,
 )
 from deals_bot.schedule import format_sale_end_eastern
@@ -56,75 +57,62 @@ def _ps_deal(**overrides):
     return make_deal(**base)
 
 
-def test_embed_has_the_fields_a_channel_needs():
-    deal = make_deal(
-        title="Portal",
+def _free_game(**overrides):
+    base = dict(
+        kind="free_to_keep",
+        source="steam",
         platform="Steam",
-        price="$0.99",
-        original_price="$9.99",
-        discount_percent=90,
-        ends_at=datetime(2026, 12, 16, 18, 0, tzinfo=timezone.utc),
-        url="https://store.steampowered.com/app/400",
-        image_url="https://cdn.example/header.jpg",
-    )
-    embed = embed_for(deal)
-    assert embed["title"] == "Portal"
-    assert embed["url"] == "https://store.steampowered.com/app/400"
-    assert embed["image"]["url"] == "https://cdn.example/header.jpg"
-    fields = {field["name"]: field["value"] for field in embed["fields"]}
-    assert fields["Platform"] == "Steam"
-    assert fields["Price"] == "$0.99 (was $9.99, 90% off)"
-    assert fields["Ends"] == "Dec 16, 2026 at 1:00 PM ET"
-    assert "@" not in embed["title"]
-
-
-def test_missing_end_time_omits_the_field_and_insecure_images_are_dropped():
-    deal = make_deal(ends_at=None, ends_label=None, image_url="http://insecure.example/a.jpg")
-    embed = embed_for(deal)
-    assert "Ends" not in {field["name"] for field in embed["fields"]}
-    assert "image" not in embed
-
-    labeled = make_deal(
-        ends_label="Tuesday, December 1 to Monday January 4",
-        kind="psplus",
-        source="psplus",
+        title="Free Keep",
+        price="Free",
+        original_price="$19.99",
+        discount_percent=100,
+        url="https://store.steampowered.com/app/9",
+        image_url="https://cdn.example/free.jpg",
         review_label=None,
         review_count=None,
+        percent_positive=None,
+        popularity=None,
     )
-    fields = {field["name"]: field["value"] for field in embed_for(labeled)["fields"]}
-    assert fields["Ends"].startswith("Tuesday, December 1")
+    base.update(overrides)
+    return make_deal(**base)
 
 
 def test_messages_batch_embeds_and_disable_mentions():
     deals = [
-        make_deal(kind="free_to_keep", key=f"steam:{index}:100:0", title=f"Game {index}", discount_percent=100, price="Free")
-        for index in range(11)
+        _free_game(key=f"steam:{index}:100:0", title=f"Game {index} " + ("X" * 180), url=f"https://store.steampowered.com/app/{index}")
+        for index in range(30)
     ]
-    payloads = message_payloads(deals, batch_size=10)
-    assert len(payloads) == 2
-    assert len(payloads[0]["embeds"]) == 10
-    assert len(payloads[1]["embeds"]) == 1
+    payloads = message_payloads(deals, batch_size=1)
+    assert len(payloads) >= 2
     for payload in payloads:
         assert payload["allowed_mentions"] == {"parse": []}
         assert "content" not in payload
+        assert 1 <= len(payload["embeds"]) <= 10
+    posted_titles = "\n".join(
+        embed.get("description") or ""
+        for payload in payloads
+        for embed in payload["embeds"]
+    )
+    for index in range(30):
+        assert f"Game {index}" in posted_titles
     assert message_payloads([], 10) == []
 
 
-def test_dry_run_text_includes_link_price_and_platform():
-    text = render_deal(
-        make_deal(
-            title="Portal",
-            platform="Steam",
-            url="https://store.steampowered.com/app/400",
-            image_url="https://cdn.example/header.jpg",
-        ),
-        1,
+def test_dry_run_text_includes_link_price_and_store_heading():
+    text = render_alerts(
+        [
+            _free_game(
+                title="Portal",
+                url="https://store.steampowered.com/app/400",
+            )
+        ]
     )
-    assert "Portal" in text
-    assert "platform: Steam" in text
-    assert "price:" in text
-    assert "https://store.steampowered.com/app/400" in text
-    assert "https://cdn.example/header.jpg" in text
+    assert "[Steam Free Games]" in text
+    assert "[Portal](https://store.steampowered.com/app/400)" in text
+    assert "**Free**" in text
+    assert "~~$19.99~~" in text
+    assert "`-100%`" in text
+    assert "Steam" in text
 
 
 def test_paid_roundup_splits_steam_and_playstation_into_two_embeds():
@@ -220,41 +208,33 @@ def test_steam_sale_end_times_use_eastern_time():
     assert "UTC" not in deal.ends_text
 
 
-def test_epic_free_alerts_stay_standalone_cover_art_embeds():
-    deal = make_deal(
-        kind="free_to_keep",
+def test_epic_free_alerts_use_the_compact_store_list():
+    deal = _free_game(
         source="epic",
         platform="Epic Games Store",
         key="epic:ns:offer:2026-12-21T16:00:00Z:2026-12-22T16:00:00Z",
         title="Demonic Mahjong",
-        discount_percent=100,
-        price="Free",
         original_price=None,
         url="https://store.epicgames.com/en-US/p/demonic-mahjong-b2778d",
         image_url="https://cdn.example/epic.jpg",
         ends_at=datetime(2026, 12, 22, 16, 0, tzinfo=timezone.utc),
-        review_label=None,
-        review_count=None,
     )
-    embed = embed_for(deal)
-    assert embed["footer"]["text"] == "Epic Games Store US"
-    assert embed["image"]["url"] == "https://cdn.example/epic.jpg"
-    text = render_deal(deal, 1)
-    assert "[Epic free] Demonic Mahjong" in text
     payloads = message_payloads([deal], batch_size=10)
-    assert payloads[0]["embeds"][0]["title"] == "Demonic Mahjong"
+    embed = payloads[0]["embeds"][0]
+    assert embed["title"] == "Epic Free Games"
+    assert embed["color"] == EPIC_COLOR
+    assert "image" not in embed
+    assert "fields" not in embed
+    assert "[Demonic Mahjong](https://store.epicgames.com/en-US/p/demonic-mahjong-b2778d) — **Free** `-100%`" in embed["description"]
+    assert "~~" not in embed["description"]
+    assert embed["footer"]["text"] == "Epic Games Store US · Ends Dec 22, 2026 at 11:00 AM ET"
+    text = render_alerts([deal])
+    assert "[Epic Free Games]" in text
     assert paid_roundup_embeds([deal]) == []
 
 
-def test_free_and_ps_plus_alerts_stay_standalone_cover_art_embeds():
-    free = make_deal(
-        kind="free_to_keep",
-        key="steam:9:100:0",
-        title="Free Keep",
-        discount_percent=100,
-        price="Free",
-        image_url="https://cdn.example/free.jpg",
-    )
+def test_free_and_ps_plus_alerts_use_compact_store_lists():
+    free = _free_game()
     monthly = make_deal(
         kind="psplus",
         source="psplus",
@@ -264,20 +244,154 @@ def test_free_and_ps_plus_alerts_stay_standalone_cover_art_embeds():
         image_url="https://cdn.example/psplus.jpg",
         review_label=None,
         review_count=None,
+        url="https://blog.playstation.com/2026/11/25/playstation-plus-monthly-games-for-december/",
+        blurb="• Tony Hawk’s Pro Skater 3+4 (PS5, PS4)\n• Dragon Ball Xenoverse 2 (PS5, PS4)",
+        ends_label="Tuesday, December 1 to Monday January 4",
+        platform="PS5, PS4",
     )
     paid = _steam_deal()
     payloads = message_payloads([free, monthly, paid], batch_size=10)
     assert len(payloads) == 2
     free_embeds = payloads[0]["embeds"]
     assert [embed["title"] for embed in free_embeds] == [
-        "Free Keep",
         "PlayStation Plus Essential — December 2026",
+        "Steam Free Games",
     ]
-    assert free_embeds[0]["image"]["url"] == "https://cdn.example/free.jpg"
-    assert free_embeds[1]["image"]["url"] == "https://cdn.example/psplus.jpg"
+    assert free_embeds[0]["url"] == monthly.url
+    assert free_embeds[0]["color"] == PSPLUS_COLOR
+    assert "**Tony Hawk’s Pro Skater 3+4**" in free_embeds[0]["description"]
+    assert "PS5, PS4" in free_embeds[0]["description"]
+    assert "Tuesday, December 1 to Monday January 4" in free_embeds[0]["footer"]["text"]
+    assert "image" not in free_embeds[0]
+    assert "fields" not in free_embeds[0]
+    assert "image" not in free_embeds[1]
+    assert "fields" not in free_embeds[1]
     assert payloads[1]["embeds"][0]["title"] == "Steam Top Deals"
     for payload in payloads:
         assert payload["allowed_mentions"] == {"parse": []}
+
+
+def test_single_free_game_and_missing_original_price():
+    deal = _free_game(original_price=None, title="Mystery Freebie")
+    embed = message_payloads([deal], 10)[0]["embeds"][0]
+    assert embed["title"] == "Steam Free Games"
+    assert "**Free** `-100%`" in embed["description"]
+    assert "~~" not in embed["description"]
+    assert "Mystery Freebie" in embed["description"]
+
+
+def test_multiple_free_games_share_one_store_embed():
+    first = _free_game(key="steam:1:100:0", title="One", url="https://store.steampowered.com/app/1")
+    second = _free_game(key="steam:2:100:0", title="Two", url="https://store.steampowered.com/app/2")
+    embeds = message_payloads([first, second], 10)[0]["embeds"]
+    assert len(embeds) == 1
+    assert embeds[0]["title"] == "Steam Free Games"
+    assert "[One]" in embeds[0]["description"]
+    assert "[Two]" in embeds[0]["description"]
+    assert "\n\n" in embeds[0]["description"]
+
+
+def test_shared_free_end_time_moves_to_the_footer():
+    ends = datetime(2026, 12, 22, 16, 0, tzinfo=timezone.utc)
+    first = _free_game(
+        source="epic",
+        platform="Epic Games Store",
+        key="epic:1",
+        title="One",
+        url="https://store.epicgames.com/en-US/p/one",
+        ends_at=ends,
+        original_price="$9.99",
+    )
+    second = _free_game(
+        source="epic",
+        platform="Epic Games Store",
+        key="epic:2",
+        title="Two",
+        url="https://store.epicgames.com/en-US/p/two",
+        ends_at=ends,
+        original_price="$14.99",
+    )
+    embed = message_payloads([first, second], 10)[0]["embeds"][0]
+    assert embed["footer"]["text"] == "Epic Games Store US · All 2 end Dec 22, 2026 at 11:00 AM ET"
+    assert "Ends " not in embed["description"]
+
+
+def test_mixed_free_end_times_stay_on_each_metadata_line():
+    first = _free_game(
+        source="epic",
+        platform="Epic Games Store",
+        key="epic:1",
+        title="One",
+        url="https://store.epicgames.com/en-US/p/one",
+        ends_at=datetime(2026, 12, 22, 16, 0, tzinfo=timezone.utc),
+    )
+    second = _free_game(
+        source="epic",
+        platform="Epic Games Store",
+        key="epic:2",
+        title="Two",
+        url="https://store.epicgames.com/en-US/p/two",
+        ends_at=datetime(2026, 12, 25, 16, 0, tzinfo=timezone.utc),
+    )
+    embed = message_payloads([first, second], 10)[0]["embeds"][0]
+    assert embed["footer"]["text"] == "Epic Games Store US"
+    assert "Ends Dec 22, 2026 at 11:00 AM ET" in embed["description"]
+    assert "Ends Dec 25, 2026 at 11:00 AM ET" in embed["description"]
+
+
+def test_long_free_lists_split_without_dropping_games():
+    deals = [
+        _free_game(
+            key=f"steam:{index}:100:0",
+            title=f"Long Free Game {index} " + ("Z" * 90),
+            url=f"https://store.steampowered.com/app/{index}",
+        )
+        for index in range(40)
+    ]
+    payloads = message_payloads(deals, batch_size=10)
+    descriptions = []
+    total = 0
+    for payload in payloads:
+        message_chars = 0
+        assert len(payload["embeds"]) <= 10
+        for embed in payload["embeds"]:
+            assert len(embed["title"]) <= 256
+            assert len(embed["description"]) <= 4096
+            assert "image" not in embed
+            assert "fields" not in embed
+            descriptions.append(embed["description"])
+            message_chars += len(embed["title"]) + len(embed["description"]) + len(embed["footer"]["text"])
+        assert message_chars <= 6000
+        total += message_chars
+    joined = "\n".join(descriptions)
+    for index in range(40):
+        assert f"Long Free Game {index}" in joined
+    assert total > 0
+
+
+def test_epic_paid_roundup_uses_its_own_embed():
+    deal = make_deal(
+        kind="deal",
+        source="epic",
+        platform="Epic Games Store",
+        title="Cyberpunk 2077",
+        price="$17.99",
+        original_price="$59.99",
+        discount_percent=70,
+        url="https://store.epicgames.com/en-US/p/cyberpunk-2077",
+        popularity=6,
+        ends_at=datetime(2027, 1, 7, 16, 0, tzinfo=timezone.utc),
+        review_label=None,
+        review_count=None,
+    )
+    embeds = paid_roundup_embeds([deal])
+    assert [embed["title"] for embed in embeds] == ["Epic Top Deals"]
+    embed = embeds[0]
+    assert embed["color"] == EPIC_COLOR
+    assert "image" not in embed
+    assert "[Cyberpunk 2077](https://store.epicgames.com/en-US/p/cyberpunk-2077) — **$17.99** ~~$59.99~~ `-70%`" in embed["description"]
+    assert "#6 Top Seller" in embed["description"]
+    assert embed["footer"]["text"] == "Epic Games Store US · Ends Jan 7, 2027 at 11:00 AM ET"
 
 
 def test_paid_embeds_stay_within_discord_limits():

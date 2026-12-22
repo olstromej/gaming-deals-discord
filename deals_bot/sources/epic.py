@@ -16,7 +16,63 @@ EPIC_FREE_GAMES_URL = (
     "https://store-site-backend-static.ak.epicgames.com/"
     "freeGamesPromotions?locale=en-US&country=US&allowCountries=US"
 )
+EPIC_GRAPHQL_URL = "https://store.epicgames.com/graphql"
 EPIC_STORE = "https://store.epicgames.com/en-US"
+EPIC_TOP_SELLERS_SLUG = "top-sellers"
+_MATURE_TAGS = {
+    "mature",
+    "adult",
+    "adults only",
+    "nsfw",
+    "sexual content",
+    "nudity",
+    "hentai",
+}
+_FILLER_TITLE = re.compile(
+    r"\b(currency|v-?bucks|wallet|gift\s*card|crosshair|soundtrack)\b",
+    re.IGNORECASE,
+)
+TOP_SELLERS_QUERY = """
+query collectionLayoutQuery($locale: String, $country: String!, $slug: String) {
+  Storefront {
+    collectionLayout(locale: $locale, slug: $slug) {
+      _title
+      collectionOffers {
+        title
+        id
+        namespace
+        offerType
+        productSlug
+        urlSlug
+        tags { id name groupName }
+        categories { path }
+        keyImages { type url }
+        catalogNs { mappings(pageType: "productHome") { pageSlug pageType } }
+        offerMappings { pageSlug pageType }
+        customAttributes { key value }
+        price(country: $country) {
+          totalPrice {
+            discountPrice
+            originalPrice
+            discount
+            fmtPrice(locale: $locale) { originalPrice discountPrice }
+          }
+          lineOffers { appliedRules { id endDate } }
+        }
+        promotions {
+          promotionalOffers {
+            promotionalOffers {
+              startDate
+              endDate
+              discountSetting { discountType discountPercentage }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+"""
 IMAGE_TYPES = (
     "OfferImageWide",
     "DieselStoreFrontWide",
@@ -64,6 +120,44 @@ def fetch_epic(client: HttpClient, config: Config) -> list[Deal]:
     deals = parse_free_promotions(payload)
     print(f"Epic Games Store free to keep: {len(deals)}", file=sys.stderr)
     return deals
+
+
+def fetch_epic_deals(client: HttpClient, config: Config) -> list[Deal]:
+    """Paid Epic discounts from the public Top Sellers chart. No login."""
+
+    if not config.enable_deals:
+        print("Paid Epic deal alerts are off (enable_deals is false).", file=sys.stderr)
+        return []
+    print("Fetching Epic Games Store top sellers...", file=sys.stderr)
+    payload = _graphql(
+        client,
+        TOP_SELLERS_QUERY,
+        {
+            "locale": "en-US",
+            "country": "US",
+            "slug": EPIC_TOP_SELLERS_SLUG,
+        },
+    )
+    deals = parse_top_sellers(payload)
+    print(f"Epic Games Store top-seller rows: {len(deals)}", file=sys.stderr)
+    return deals
+
+
+def _graphql(client: HttpClient, query: str, variables: dict) -> object:
+    body = {"query": query, "variables": variables}
+    if hasattr(client, "post_json_data"):
+        payload = client.post_json_data(EPIC_GRAPHQL_URL, body)
+    else:
+        response = client.post_json(EPIC_GRAPHQL_URL, body)
+        payload = response
+    if not isinstance(payload, dict):
+        raise DealsError("Epic Games Store GraphQL response was not a JSON object")
+    if payload.get("errors") and not payload.get("data"):
+        message = payload["errors"][0]
+        if isinstance(message, dict):
+            message = message.get("message") or message
+        raise DealsError(f"Epic Games Store query failed: {message}")
+    return payload
 
 
 def _elements(payload: object) -> list:
@@ -348,3 +442,167 @@ def _as_int(value: object) -> int | None:
         return int(text)
     except ValueError:
         return None
+
+
+def parse_top_sellers(payload: object) -> list[Deal]:
+    """Turn the Epic Top Sellers chart into paid base-game rows.
+
+    Chart order is the popularity rank. Discount is computed from the US
+    prices because Epic's promotional discountPercentage is the share still
+    charged, not the percent off. Free giveaways stay on the free-games feed.
+    """
+
+    offers = _top_seller_offers(payload)
+    deals: list[Deal] = []
+    seen: set[str] = set()
+    for rank, element in enumerate(offers, start=1):
+        deal = _paid_deal(element, rank)
+        if deal is None or deal.key in seen:
+            continue
+        seen.add(deal.key)
+        deals.append(deal)
+    return deals
+
+
+def _top_seller_offers(payload: object) -> list:
+    if not isinstance(payload, dict):
+        raise DealsError("Epic Games Store response was not a JSON object")
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        raise DealsError("Epic Games Store response was missing catalog data")
+    storefront = data.get("Storefront")
+    if not isinstance(storefront, dict):
+        raise DealsError("Epic Games Store response was missing the storefront")
+    layout = storefront.get("collectionLayout")
+    if not isinstance(layout, dict):
+        raise DealsError("Epic Games Store top sellers chart was missing")
+    offers = layout.get("collectionOffers")
+    if not isinstance(offers, list):
+        raise DealsError("Epic Games Store top sellers chart was missing offers")
+    return offers
+
+
+def _paid_deal(element: object, rank: int) -> Deal | None:
+    if not isinstance(element, dict):
+        return None
+    title = clean_title(str(element.get("title") or ""))
+    offer_id = str(element.get("id") or "").strip()
+    if not title or not offer_id:
+        return None
+    if str(element.get("offerType") or "").upper() != "BASE_GAME":
+        return None
+    if not _is_base_game(element):
+        return None
+    if _FILLER_TITLE.search(title) or _is_mature_only(element):
+        return None
+    original_cents, sale_cents, original_label, sale_label = _paid_prices(element)
+    if original_cents is None or sale_cents is None:
+        return None
+    if sale_cents <= 0 or original_cents <= 0 or sale_cents >= original_cents:
+        return None
+    percent = int(round((1 - (sale_cents / original_cents)) * 100))
+    if percent <= 0 or percent >= 100:
+        return None
+    url = _store_url(element)
+    if not url:
+        return None
+    start, end = _sale_window(element)
+    namespace = str(element.get("namespace") or "").strip()
+    external_id = f"{namespace}:{offer_id}" if namespace else offer_id
+    end_key = _stamp_key(end) if end is not None else "open"
+    return Deal(
+        key=f"epic-deal:{external_id}:{percent}:{end_key}",
+        external_id=external_id,
+        title=title,
+        platform="Epic Games Store",
+        source="epic",
+        kind="deal",
+        price=sale_label,
+        original_price=original_label,
+        discount_percent=percent,
+        ends_at=end,
+        ends_label=None,
+        url=url,
+        image_url=_image(element),
+        blurb="Epic Games Store deal.",
+        original_price_cents=original_cents,
+        base_game=True,
+        popularity=rank,
+    )
+
+
+def _is_base_game(element: dict) -> bool:
+    paths = [
+        str(item.get("path") or "").casefold()
+        for item in (element.get("categories") or [])
+        if isinstance(item, dict)
+    ]
+    if any(path in {"addons", "dlc", "digitalextras"} or path.endswith("/addons") for path in paths):
+        return False
+    return "games/edition/base" in paths or "games" in paths
+
+
+def _is_mature_only(element: dict) -> bool:
+    for tag in element.get("tags") or []:
+        if not isinstance(tag, dict):
+            continue
+        name = str(tag.get("name") or "").strip().casefold()
+        group = str(tag.get("groupName") or "").strip().casefold()
+        if name in _MATURE_TAGS or group in {"mature", "adult"}:
+            return True
+    for attribute in element.get("customAttributes") or []:
+        if not isinstance(attribute, dict):
+            continue
+        key = str(attribute.get("key") or "").casefold()
+        value = str(attribute.get("value") or "").casefold()
+        if "rating" in key or "mature" in key or "age" in key:
+            if any(token in value for token in ("mature", "adults only", "ao", "nsfw")):
+                return True
+    return False
+
+
+def _paid_prices(element: dict) -> tuple[int | None, int | None, str | None, str | None]:
+    price = element.get("price")
+    if not isinstance(price, dict):
+        return None, None, None, None
+    total = price.get("totalPrice")
+    if not isinstance(total, dict):
+        return None, None, None, None
+    original_cents = _as_int(total.get("originalPrice"))
+    sale_cents = _as_int(total.get("discountPrice"))
+    formatted = total.get("fmtPrice") if isinstance(total.get("fmtPrice"), dict) else {}
+    original_label = clean_title(str(formatted.get("originalPrice") or "")) or None
+    sale_label = clean_title(str(formatted.get("discountPrice") or "")) or None
+    if original_label in {"0", "$0", "$0.00"}:
+        original_label = None
+    if not original_label and original_cents:
+        original_label = f"${original_cents / 100:.2f}"
+    if not sale_label and sale_cents is not None:
+        sale_label = f"${sale_cents / 100:.2f}"
+    return original_cents, sale_cents, original_label, sale_label
+
+
+def _sale_window(element: dict) -> tuple[datetime | None, datetime | None]:
+    start = None
+    end = None
+    promotions = element.get("promotions")
+    if isinstance(promotions, dict):
+        for offer in _iter_offers(promotions.get("promotionalOffers")):
+            candidate_start = _parse_time(offer.get("startDate"))
+            candidate_end = _parse_time(offer.get("endDate"))
+            if candidate_start and (start is None or candidate_start > start):
+                start = candidate_start
+            if candidate_end and (end is None or candidate_end < end):
+                end = candidate_end
+    price = element.get("price")
+    if isinstance(price, dict):
+        for line in price.get("lineOffers") or []:
+            if not isinstance(line, dict):
+                continue
+            for rule in line.get("appliedRules") or []:
+                if not isinstance(rule, dict):
+                    continue
+                rule_end = _parse_time(rule.get("endDate"))
+                if rule_end and (end is None or rule_end < end):
+                    end = rule_end
+    return start, end

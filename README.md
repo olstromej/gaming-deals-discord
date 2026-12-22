@@ -8,7 +8,7 @@ By default it posts:
 - Epic Games Store games that are currently free to claim in the US
 - the monthly PlayStation Plus Essential lineup, as **one embed for the month**
 - PlayStation Store games that are temporarily free to keep, when the US deals grid shows one
-- a paid-deal roundup at most every 3 days, split by store: Steam Top Deals and PlayStation 5 Top Deals
+- a paid-deal roundup at most every 3 days, split by store: Steam Top Deals, PlayStation 5 Top Deals, and Epic Top Deals
 
 Set `enable_deals` to `false` (or `ENABLE_DEALS=false`) if the channel should only see free games.
 
@@ -16,21 +16,25 @@ The channel this is aimed at is mostly PS5 players. It runs on your machine or i
 
 ## What it posts
 
-Free-to-keep games and PlayStation Plus Essential months stay as standalone cover-art embeds:
+Every post uses the same compact list style. There are no cover-art images and no Platform/Price/Ends field grids.
 
-- title
-- platform
-- price and discount
-- how long it lasts, when the source actually says
-- store or announcement link
-- image
+Free-to-keep games go out as one color-coded embed per store:
 
-Paid deals go out as **one Discord message** with up to two color-coded embeds:
+- **Steam Free Games** (Steam blue `#66c0f4`)
+- **PlayStation Free Games** (PlayStation blue `#0070d1`)
+- **Epic Free Games** (Epic light gray `#f4f4f4`)
+
+Each free game is a two-line entry with a clickable Markdown title link, **Free**, the original price when the store provides one, and `-100%`. A missing original price is left out. End times stay visible in Eastern Time (`America/New_York`). When every game in that embed ends at the same time, the time is shown once in the footer.
+
+Each PlayStation Plus Essential month is still **one embed**, titled like `PlayStation Plus Essential — December 2026`. The embed title links to the PlayStation Blog post. Each game is its own entry with the platforms on the line beneath. The feed has no per-game store URLs, so the game titles are not linked. The claim window stays in the footer.
+
+Paid deals go out as **one Discord message** with up to three color-coded embeds:
 
 - **Steam Top Deals** (Steam blue `#66c0f4`)
 - **PlayStation 5 Top Deals** (PlayStation blue `#0070d1`)
+- **Epic Top Deals** (Epic light gray `#f4f4f4`)
 
-A store embed is omitted when that store has no qualifying paid deals. Each paid deal is a two-line entry with a clickable Markdown title link, the sale price, the original price, and the discount. Steam sale end times are shown in Eastern Time (`America/New_York`), for example `Jan 4, 2027 at 1:00 PM ET`. When every Steam deal in the embed ends at the same time, that time is shown once in the Steam footer.
+A store embed is omitted when that store has no qualifying paid deals. Each paid deal is a two-line entry with a clickable Markdown title link, the sale price, the original price, and the discount. Steam and Epic sale end times are shown in Eastern Time, for example `Jan 4, 2027 at 1:00 PM ET`. When every Steam or Epic deal in the embed ends at the same time, that time is shown once in the footer.
 
 Messages are sent in batches of up to 10 embeds. Mentions are turned off (`allowed_mentions` is `{"parse": []}`). The bot waits between batches and backs off when Discord returns HTTP 429. PlayStation Store GraphQL requests that return a transient HTTP 403 are retried with a short backoff.
 
@@ -67,7 +71,7 @@ Upcoming windows are ignored until the game is actually free. Ordinary paid disc
 
 The claim deadline is shown in Eastern Time. Each giveaway is remembered by offer id and that window's start and end, so the same giveaway never posts twice. A later, separate giveaway of the same game with a new window can post.
 
-Epic paid deals are not posted. The paid roundup stays Steam and PlayStation 5.
+Epic free giveaways stay on this feed. Paid Epic discounts are a separate Top Sellers roundup, described below.
 
 If Epic fails or returns an unexpected payload, the run logs that and still posts Steam and PlayStation alerts.
 
@@ -79,7 +83,7 @@ The official PlayStation Blog category feed:
 
 Only posts titled **PlayStation Plus Monthly Games** are used. Those are the Essential-tier monthly games. **Game Catalog** posts are Extra and Premium, and they are ignored.
 
-Each kept month is **one embed**. The description lists every game in that month, with the platform from the article when it labels the game. The link is the blog post. The feed does not include PlayStation Store product URLs. The claim window is read from wording like "from Tuesday, December 1 to Monday January 4".
+Each kept month is **one embed**. Each game is its own compact entry, with the platform from the article on the line beneath. The embed title links to the blog post. The feed does not include PlayStation Store product URLs, so the game titles are not linked. The claim window is read from wording like "from Tuesday, December 1 to Monday January 4" and stays in the footer.
 
 Only the current month and the next month are posted. Older lineup posts still sitting in the feed are ignored, so a catch-up run does not replay the last several months.
 
@@ -103,7 +107,7 @@ The grid does not include when a discount ends.
 
 ### Steam deals
 
-Paid deals are on by default. Set `enable_deals` to `false`, or set `ENABLE_DEALS=false`, for a channel that only wants free games. The paid-deal roundup is separate from the free-game alerts. Free games still post on every run. The roundup lists at most 5 Steam base games and 3 PlayStation Store deals. A Steam game is included only when all of these hold:
+Paid deals are on by default. Set `enable_deals` to `false`, or set `ENABLE_DEALS=false`, for a channel that only wants free games. The paid-deal roundup is separate from the free-game alerts. Free games still post on every run. The roundup lists at most 5 Steam base games, 3 PlayStation Store deals, and 3 Epic Games Store deals. A Steam game is included only when all of these hold:
 
 - 40% off or more (`steam.min_discount_percent`)
 - regular price at least $10 (`steam.min_original_price`), so a game whose everyday price is under $10 is skipped
@@ -118,6 +122,23 @@ The roundup is sent at most once per `deals_interval_hours` (default 72, which i
 The query is `IStoreQueryService/Query` with no API key, limited to games. Do not set that discount floor to 100. Steam ignores `min_discount_percent: 100` and returns the whole catalog. Free-to-keep games stay on the search endpoint above.
 
 PlayStation paid deals use the same flag. They are capped by `playstation.max_deals` and posted in their own PlayStation 5 embed beside the Steam deals.
+
+### Epic Games Store deals
+
+Paid Epic deals use the same `enable_deals` flag and the same 72-hour roundup. They come from Epic's public Top Sellers chart, requested from `https://store.epicgames.com/graphql` with no login or API key. Chart order is the popularity rank shown as `#N Top Seller`.
+
+A paid Epic game is included only when all of these hold:
+
+- it is a base game on that chart (`epic.max_topseller_rank`, default 100)
+- 40% off or more (`epic.min_discount_percent`)
+- regular price at least $10 (`epic.min_original_price`)
+- it is not a free giveaway, DLC, soundtrack, currency pack, or mature-tagged filler title
+
+Epic games are ranked by Top Sellers position, then discount, and capped by `epic.max_deals` (default 3). If the same title is already in that roundup's Steam list, the Epic offer is left out unless Epic's sale price is cheaper. Each paid Epic offer is remembered by offer id, discount, and sale end time, so the same sale is not posted again. A new sale window or a different discount can post.
+
+Epic's promotional `discountPercentage` is the share still charged, not the percent off, so the discount is computed from the US sale price and original price.
+
+If the paid Epic chart fails, the run logs that and still posts Steam and PlayStation deals. Existing `state/seen.json` files have no paid Epic keys, so qualifying Epic deals can post in the next eligible roundup.
 
 Not covered, because there is no stable public source wired up for them:
 
@@ -180,6 +201,10 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `steam.min_review_count` | `1000` | Minimum Steam review count for a paid deal. |
 | `steam.max_deals` | `5` | Most Steam games in the paid-deal roundup. |
 | `playstation.max_deals` | `3` | Most PlayStation Store paid deals in the paid-deal roundup. |
+| `epic.max_deals` | `3` | Most Epic Games Store paid deals in the paid-deal roundup. |
+| `epic.min_discount_percent` | `40` | Minimum Epic discount when deals are on. |
+| `epic.min_original_price` | `10` | Skip Epic deals whose regular price is under this many dollars. |
+| `epic.max_topseller_rank` | `100` | Paid Epic deals must appear this high on Epic's Top Sellers chart. `0` turns the rank gate off. |
 | `deals_interval_hours` | `72` | Minimum time between deals roundups (3 days). Free games are not limited by this. |
 | `playstation.max_bestseller_rank` | `200` | Paid PS Store deals must be at least this high in the current best-seller list. `0` turns the rank gate off. |
 | `state_path` | `state/seen.json` | Where seen items are stored. |
@@ -196,9 +221,9 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `playstation.ps5_only` | `true` | Skip PS4-only store deals. |
 | `playstation.classifications` | full game, bundle, premium edition | Product types that can alert. |
 
-Environment variables override the file: `ENABLE_DEALS`, `DEALS_INTERVAL_HOURS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `STEAM_MIN_DISCOUNT_PERCENT`, `STEAM_MIN_ORIGINAL_PRICE`, `STEAM_MIN_PERCENT_POSITIVE`, `STEAM_MIN_REVIEW_COUNT`, `STEAM_MAX_DEALS`, `STEAM_TOPSELLER_ROWS`, `PS_MAX_DEALS`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`. `--dry-run --force-deals` previews a deals roundup that the interval would skip.
+Environment variables override the file: `ENABLE_DEALS`, `DEALS_INTERVAL_HOURS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `STEAM_MIN_DISCOUNT_PERCENT`, `STEAM_MIN_ORIGINAL_PRICE`, `STEAM_MIN_PERCENT_POSITIVE`, `STEAM_MIN_REVIEW_COUNT`, `STEAM_MAX_DEALS`, `STEAM_TOPSELLER_ROWS`, `PS_MAX_DEALS`, `EPIC_MAX_DEALS`, `EPIC_MIN_DISCOUNT_PERCENT`, `EPIC_MIN_ORIGINAL_PRICE`, `EPIC_MAX_TOPSELLER_RANK`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`. `--dry-run --force-deals` previews a deals roundup that the interval would skip.
 
-An item is "the same" as one already seen when the platform id, the discount, and (for Steam) the sale end timestamp match. A deeper discount, or a Steam sale with a new end time, can alert again. An Epic giveaway is the same when the offer id and the claim window match. A later giveaway of that game with a new window can alert again.
+An item is "the same" as one already seen when the platform id, the discount, and (for Steam) the sale end timestamp match. A deeper discount, or a Steam sale with a new end time, can alert again. An Epic giveaway is the same when the offer id and the claim window match. A later giveaway of that game with a new window can alert again. A paid Epic offer is the same when the offer id, discount, and sale end time match.
 
 ## State file
 
@@ -206,7 +231,7 @@ Seen items are stored in `state/seen.json`. The file starts unseeded (`"seeded":
 
 GitHub Actions **commits this file back to the branch** after a seed or after new items are posted. The Actions cache is not used. GitHub can evict a cache at any time, and an evicted cache would make every current deal look new.
 
-A Steam or PlayStation source that fails (HTTP error, a PlayStation hash Sony has rotated, a nonsense Steam row count) aborts the run before anything is posted or recorded. An Epic failure or unexpected Epic payload is logged and skipped, so Steam and PlayStation alerts still go out. A Discord failure after some messages were accepted records only those, so they are not sent twice. Existing `state/seen.json` files keep loading. Epic giveaways that are live when this source is added can post as new.
+A Steam or PlayStation source that fails (HTTP error, a PlayStation hash Sony has rotated, a nonsense Steam row count) aborts the run before anything is posted or recorded. An Epic failure or unexpected Epic payload is logged and skipped, so Steam and PlayStation alerts still go out. A Discord failure after some messages were accepted records only those, so they are not sent twice. Existing `state/seen.json` files keep loading. Epic giveaways that are live when this source is added can post as new. Paid Epic deals that are not yet in state can post in the next eligible roundup.
 
 ## GitHub Actions
 
@@ -235,4 +260,4 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, a PlayStation Store deals page, and Epic Games Store promotions). They cover parsing, the discount cutoff, seen-state dedupe, Discord embed formatting, Eastern Time sale ends, PlayStation Store 403 retries, Epic giveaway windows, and Epic failures that must not block the other stores. They do not call the network.
+Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, a PlayStation Store deals page, Epic Games Store promotions, and the Epic Top Sellers chart). They cover parsing, the discount cutoff, seen-state dedupe, Discord embed formatting, Eastern Time sale ends, PlayStation Store 403 retries, Epic giveaway windows, Epic paid-deal selection, Steam overlap, and Epic failures that must not block the other stores. They do not call the network.

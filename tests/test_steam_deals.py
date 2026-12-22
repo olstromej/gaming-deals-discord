@@ -90,7 +90,7 @@ def test_whole_dollar_minimum_is_ten_dollars_not_ten_cents(tmp_path):
     assert loaded.min_steam_review_count == 1000
     assert loaded.steam_max_deals == 5
     assert loaded.ps_max_deals == 3
-    assert loaded.deals_interval_hours == 24
+    assert loaded.deals_interval_hours == 72
 
 
 def test_topseller_position_outranks_a_larger_review_count():

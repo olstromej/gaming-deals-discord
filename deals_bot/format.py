@@ -180,7 +180,7 @@ def _deal_block(headline: str, metadata: str) -> str:
 
 
 def steam_top_deals_embed(deals: list[Deal]) -> dict:
-    """Color-coded Steam paid-deal embed for the daily roundup."""
+    """Color-coded Steam paid-deal embed for the paid-deals roundup."""
 
     shared_end = _shared_steam_end(deals)
     include_end = shared_end is None
@@ -208,7 +208,7 @@ def steam_top_deals_embed(deals: list[Deal]) -> dict:
 
 
 def playstation_top_deals_embed(deals: list[Deal]) -> dict:
-    """Color-coded PlayStation 5 paid-deal embed for the daily roundup."""
+    """Color-coded PlayStation 5 paid-deal embed for the paid-deals roundup."""
 
     blocks = [
         _deal_block(paid_deal_headline(deal), playstation_metadata_line(deal))

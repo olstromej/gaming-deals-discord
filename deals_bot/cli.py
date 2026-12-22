@@ -99,7 +99,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--force-deals",
         action="store_true",
-        help="With --dry-run, show the deals roundup even when the daily interval would skip it.",
+        help="With --dry-run, show the deals roundup even when the roundup interval would skip it.",
     )
     return parser
 

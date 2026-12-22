@@ -28,7 +28,7 @@ class Config:
     steam_min_percent_positive: int = 80
     steam_max_deals: int = 5
     ps_max_deals: int = 3
-    deals_interval_hours: float = 24.0
+    deals_interval_hours: float = 72.0
     min_metacritic: int = 75
     ps_max_bestseller_rank: int = 200
     state_path: str = "state/seen.json"
@@ -209,7 +209,7 @@ def load_config(
     if ps_cap < 0:
         raise DealsError("playstation.max_deals cannot be negative")
 
-    interval = _require_float(data.get("deals_interval_hours", 24), "deals_interval_hours")
+    interval = _require_float(data.get("deals_interval_hours", 72), "deals_interval_hours")
     if env.get("DEALS_INTERVAL_HOURS"):
         interval = _require_float(env["DEALS_INTERVAL_HOURS"], "DEALS_INTERVAL_HOURS")
     if interval <= 0:

@@ -30,6 +30,8 @@ def _footer(deal: Deal) -> str:
         return "PlayStation Plus Essential"
     if deal.source == "ps_store":
         return "PlayStation Store US"
+    if deal.source == "epic":
+        return "Epic Games Store US"
     return "Steam"
 
 
@@ -38,10 +40,14 @@ def _label(deal: Deal) -> str:
         return "PlayStation Plus"
     if deal.kind == "free_to_keep" and deal.source == "steam":
         return "Steam free"
+    if deal.kind == "free_to_keep" and deal.source == "epic":
+        return "Epic free"
     if deal.kind == "free_to_keep":
         return "PlayStation free"
     if deal.source == "ps_store":
         return "PlayStation Store"
+    if deal.source == "epic":
+        return "Epic Games Store"
     return "Steam"
 
 

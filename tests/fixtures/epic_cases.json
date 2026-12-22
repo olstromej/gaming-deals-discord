@@ -1,0 +1,252 @@
+{
+  "data": {
+    "Catalog": {
+      "searchStore": {
+        "elements": [
+          {
+            "title": "Weekly Freebie",
+            "id": "weekly-freebie-offer",
+            "namespace": "weekly-ns",
+            "offerType": "BASE_GAME",
+            "productSlug": "weekly-freebie/home",
+            "urlSlug": "weekly-freebie",
+            "catalogNs": {
+              "mappings": [
+                {"pageSlug": "weekly-freebie", "pageType": "productHome"}
+              ]
+            },
+            "offerMappings": [],
+            "customAttributes": [
+              {"key": "com.epicgames.app.productSlug", "value": "weekly-freebie"}
+            ],
+            "keyImages": [
+              {
+                "type": "OfferImageWide",
+                "url": "https://cdn1.epicgames.com/weekly-freebie-wide.jpg"
+              }
+            ],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 0,
+                "originalPrice": 1999,
+                "fmtPrice": {
+                  "originalPrice": "$19.99",
+                  "discountPrice": "0"
+                }
+              }
+            },
+            "promotions": {
+              "promotionalOffers": [
+                {
+                  "promotionalOffers": [
+                    {
+                      "startDate": "2026-12-18T16:00:00.000Z",
+                      "endDate": "2026-12-25T16:00:00.000Z",
+                      "discountSetting": {
+                        "discountType": "PERCENTAGE",
+                        "discountPercentage": 0
+                      }
+                    }
+                  ]
+                }
+              ],
+              "upcomingPromotionalOffers": []
+            }
+          },
+          {
+            "title": "Coming Next Week",
+            "id": "upcoming-offer",
+            "namespace": "upcoming-ns",
+            "offerType": "BASE_GAME",
+            "productSlug": "coming-next-week",
+            "urlSlug": "coming-next-week",
+            "catalogNs": {"mappings": []},
+            "offerMappings": [],
+            "keyImages": [],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 1499,
+                "originalPrice": 1499,
+                "fmtPrice": {
+                  "originalPrice": "$14.99",
+                  "discountPrice": "$14.99"
+                }
+              }
+            },
+            "promotions": {
+              "promotionalOffers": [],
+              "upcomingPromotionalOffers": [
+                {
+                  "promotionalOffers": [
+                    {
+                      "startDate": "2026-12-25T16:00:00.000Z",
+                      "endDate": "2027-01-01T16:00:00.000Z",
+                      "discountSetting": {
+                        "discountType": "PERCENTAGE",
+                        "discountPercentage": 0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "title": "Mystery Game 8 - Holiday Sale 2026",
+            "id": "mystery-active-offer",
+            "namespace": "mystery-ns",
+            "offerType": "OTHERS",
+            "productSlug": "[]",
+            "urlSlug": "holidaysale-mysterygame8-2026",
+            "catalogNs": {"mappings": []},
+            "offerMappings": [],
+            "customAttributes": [
+              {"key": "com.epicgames.app.productSlug", "value": "[]"}
+            ],
+            "keyImages": [],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 0,
+                "originalPrice": 0,
+                "fmtPrice": {"originalPrice": "0", "discountPrice": "0"}
+              }
+            },
+            "promotions": {
+              "promotionalOffers": [
+                {
+                  "promotionalOffers": [
+                    {
+                      "startDate": "2026-12-22T16:00:00.000Z",
+                      "endDate": "2026-12-23T16:00:00.000Z",
+                      "discountSetting": {
+                        "discountType": "PERCENTAGE",
+                        "discountPercentage": 0
+                      }
+                    }
+                  ]
+                }
+              ],
+              "upcomingPromotionalOffers": []
+            }
+          },
+          {
+            "title": "Expired Giveaway",
+            "id": "expired-offer",
+            "namespace": "expired-ns",
+            "offerType": "BASE_GAME",
+            "productSlug": "expired-giveaway",
+            "urlSlug": "expired-giveaway",
+            "catalogNs": {"mappings": []},
+            "offerMappings": [],
+            "keyImages": [],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 0,
+                "originalPrice": 2999,
+                "fmtPrice": {
+                  "originalPrice": "$29.99",
+                  "discountPrice": "0"
+                }
+              }
+            },
+            "promotions": {
+              "promotionalOffers": [
+                {
+                  "promotionalOffers": [
+                    {
+                      "startDate": "2026-12-11T16:00:00.000Z",
+                      "endDate": "2026-12-18T16:00:00.000Z",
+                      "discountSetting": {
+                        "discountType": "PERCENTAGE",
+                        "discountPercentage": 0
+                      }
+                    }
+                  ]
+                }
+              ],
+              "upcomingPromotionalOffers": []
+            }
+          },
+          {
+            "title": "Ordinary Discount",
+            "id": "ordinary-discount-offer",
+            "namespace": "sale-ns",
+            "offerType": "BASE_GAME",
+            "productSlug": "ordinary-discount",
+            "urlSlug": "ordinary-discount",
+            "catalogNs": {"mappings": []},
+            "offerMappings": [],
+            "keyImages": [],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 749,
+                "originalPrice": 1499,
+                "fmtPrice": {
+                  "originalPrice": "$14.99",
+                  "discountPrice": "$7.49"
+                }
+              }
+            },
+            "promotions": {
+              "promotionalOffers": [
+                {
+                  "promotionalOffers": [
+                    {
+                      "startDate": "2026-12-18T16:00:00.000Z",
+                      "endDate": "2026-12-25T16:00:00.000Z",
+                      "discountSetting": {
+                        "discountType": "PERCENTAGE",
+                        "discountPercentage": 50
+                      }
+                    }
+                  ]
+                }
+              ],
+              "upcomingPromotionalOffers": []
+            }
+          },
+          {
+            "title": "Always Freebie",
+            "id": "permanent-free-offer",
+            "namespace": "f2p-ns",
+            "offerType": "BASE_GAME",
+            "productSlug": "always-freebie",
+            "urlSlug": "always-freebie",
+            "catalogNs": {"mappings": []},
+            "offerMappings": [],
+            "keyImages": [],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 0,
+                "originalPrice": 0,
+                "fmtPrice": {"originalPrice": "0", "discountPrice": "0"}
+              }
+            },
+            "promotions": null
+          },
+          {
+            "title": "Leftover Catalog Row",
+            "id": "leftover-offer",
+            "namespace": "leftover-ns",
+            "offerType": "BASE_GAME",
+            "productSlug": "leftover-catalog-row",
+            "urlSlug": "leftover-catalog-row",
+            "price": {
+              "totalPrice": {
+                "discountPrice": 1999,
+                "originalPrice": 1999
+              }
+            },
+            "promotions": null
+          },
+          "not-an-object",
+          {
+            "title": "",
+            "id": "missing-title"
+          }
+        ],
+        "paging": {"count": 40, "total": 9}
+      }
+    }
+  }
+}

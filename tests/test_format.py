@@ -220,6 +220,32 @@ def test_steam_sale_end_times_use_eastern_time():
     assert "UTC" not in deal.ends_text
 
 
+def test_epic_free_alerts_stay_standalone_cover_art_embeds():
+    deal = make_deal(
+        kind="free_to_keep",
+        source="epic",
+        platform="Epic Games Store",
+        key="epic:ns:offer:2026-12-21T16:00:00Z:2026-12-22T16:00:00Z",
+        title="Demonic Mahjong",
+        discount_percent=100,
+        price="Free",
+        original_price=None,
+        url="https://store.epicgames.com/en-US/p/demonic-mahjong-b2778d",
+        image_url="https://cdn.example/epic.jpg",
+        ends_at=datetime(2026, 12, 22, 16, 0, tzinfo=timezone.utc),
+        review_label=None,
+        review_count=None,
+    )
+    embed = embed_for(deal)
+    assert embed["footer"]["text"] == "Epic Games Store US"
+    assert embed["image"]["url"] == "https://cdn.example/epic.jpg"
+    text = render_deal(deal, 1)
+    assert "[Epic free] Demonic Mahjong" in text
+    payloads = message_payloads([deal], batch_size=10)
+    assert payloads[0]["embeds"][0]["title"] == "Demonic Mahjong"
+    assert paid_roundup_embeds([deal]) == []
+
+
 def test_free_and_ps_plus_alerts_stay_standalone_cover_art_embeds():
     free = make_deal(
         kind="free_to_keep",

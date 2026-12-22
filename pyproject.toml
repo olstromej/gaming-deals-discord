@@ -1,7 +1,7 @@
 [project]
 name = "gaming-deals-discord"
 version = "1.0.0"
-description = "Post new Steam and PlayStation deals to Discord."
+description = "Post new Steam, PlayStation, and Epic Games Store deals to Discord."
 requires-python = ">=3.11"
 readme = "README.md"
 

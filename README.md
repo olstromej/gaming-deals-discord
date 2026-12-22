@@ -5,6 +5,7 @@ Posts **new** free games and notable paid discounts to a Discord channel. A run 
 By default it posts:
 
 - Steam games that are temporarily free to keep
+- Epic Games Store games that are currently free to claim in the US
 - the monthly PlayStation Plus Essential lineup, as **one embed for the month**
 - PlayStation Store games that are temporarily free to keep, when the US deals grid shows one
 - a paid-deal roundup at most every 3 days, split by store: Steam Top Deals and PlayStation 5 Top Deals
@@ -46,6 +47,29 @@ That is the same search the store uses. `specials=1` leaves out games that are p
 The search HTML does not include when the free offer ends, so these alerts omit the end time.
 
 Free weekends are not included. They are not free to keep.
+
+### Epic Games Store, free to claim
+
+The public US promotions feed, with no API key:
+
+`https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US`
+
+Checked on 22 December 2026. That response listed one active giveaway, Demonic Mahjong, and one upcoming placeholder, Mystery Game 7 - Holiday Sale 2026. Holiday giveaways can last only 24 hours.
+
+A game is posted only when all of these hold:
+
+- it has a current promotion window (`promotionalOffers`) whose start is now or earlier and whose end is still in the future
+- that window is a giveaway: Epic encodes free as `discountPercentage` 0, and the current sale price is 0 when the feed includes a price
+- the title is a real game, not a `Mystery Game` placeholder
+- there is a usable store slug, so the alert can link to `https://store.epicgames.com/en-US/p/...`
+
+Upcoming windows are ignored until the game is actually free. Ordinary paid discounts use a non-zero `discountPercentage` and are ignored. Permanently free titles with no limited window are ignored. A giveaway can list an original price of 0, as the holiday vault offers did, so a real original price is not required.
+
+The claim deadline is shown in Eastern Time. Each giveaway is remembered by offer id and that window's start and end, so the same giveaway never posts twice. A later, separate giveaway of the same game with a new window can post.
+
+Epic paid deals are not posted. The paid roundup stays Steam and PlayStation 5.
+
+If Epic fails or returns an unexpected payload, the run logs that and still posts Steam and PlayStation alerts.
 
 ### PlayStation Plus Essential
 
@@ -143,7 +167,7 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `enable_deals` | `true` | Post notable paid discounts. Free games and the PS Plus month post either way. |
+| `enable_deals` | `true` | Post notable paid discounts. Free games, Epic giveaways, and the PS Plus month post either way. |
 | `min_discount_percent` | `75` | Minimum discount for paid deals, used only when `enable_deals` is true. |
 | `min_original_price` | `19.99` | Minimum original price in dollars for a paid deal. |
 | `max_deals_per_platform` | `5` | Most paid deals to post per platform each run. `0` means no cap. |
@@ -174,7 +198,7 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 
 Environment variables override the file: `ENABLE_DEALS`, `DEALS_INTERVAL_HOURS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `STEAM_MIN_DISCOUNT_PERCENT`, `STEAM_MIN_ORIGINAL_PRICE`, `STEAM_MIN_PERCENT_POSITIVE`, `STEAM_MIN_REVIEW_COUNT`, `STEAM_MAX_DEALS`, `STEAM_TOPSELLER_ROWS`, `PS_MAX_DEALS`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`. `--dry-run --force-deals` previews a deals roundup that the interval would skip.
 
-An item is "the same" as one already seen when the platform id, the discount, and (for Steam) the sale end timestamp match. A deeper discount, or a Steam sale with a new end time, can alert again.
+An item is "the same" as one already seen when the platform id, the discount, and (for Steam) the sale end timestamp match. A deeper discount, or a Steam sale with a new end time, can alert again. An Epic giveaway is the same when the offer id and the claim window match. A later giveaway of that game with a new window can alert again.
 
 ## State file
 
@@ -182,7 +206,7 @@ Seen items are stored in `state/seen.json`. The file starts unseeded (`"seeded":
 
 GitHub Actions **commits this file back to the branch** after a seed or after new items are posted. The Actions cache is not used. GitHub can evict a cache at any time, and an evicted cache would make every current deal look new.
 
-A source that fails (HTTP error, a PlayStation hash Sony has rotated, a nonsense Steam row count) aborts the run before anything is posted or recorded. A Discord failure after some messages were accepted records only those, so they are not sent twice.
+A Steam or PlayStation source that fails (HTTP error, a PlayStation hash Sony has rotated, a nonsense Steam row count) aborts the run before anything is posted or recorded. An Epic failure or unexpected Epic payload is logged and skipped, so Steam and PlayStation alerts still go out. A Discord failure after some messages were accepted records only those, so they are not sent twice. Existing `state/seen.json` files keep loading. Epic giveaways that are live when this source is added can post as new.
 
 ## GitHub Actions
 
@@ -211,4 +235,4 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, and a PlayStation Store deals page). They cover parsing, the discount cutoff, seen-state dedupe, Discord embed formatting, Eastern Time sale ends, and PlayStation Store 403 retries. They do not call the network.
+Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, a PlayStation Store deals page, and Epic Games Store promotions). They cover parsing, the discount cutoff, seen-state dedupe, Discord embed formatting, Eastern Time sale ends, PlayStation Store 403 retries, Epic giveaway windows, and Epic failures that must not block the other stores. They do not call the network.

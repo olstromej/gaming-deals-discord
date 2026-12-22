@@ -30,12 +30,15 @@ def _counts(deals: list[Deal]) -> dict[str, int]:
         "psplus": 0,
         "ps_free": 0,
         "ps_store": 0,
+        "epic_free": 0,
     }
     for deal in deals:
         if deal.kind == "psplus":
             counts["psplus"] += 1
         elif deal.kind == "free_to_keep" and deal.source == "steam":
             counts["steam_free"] += 1
+        elif deal.kind == "free_to_keep" and deal.source == "epic":
+            counts["epic_free"] += 1
         elif deal.kind == "free_to_keep":
             counts["ps_free"] += 1
         elif deal.source == "ps_store":
@@ -57,6 +60,7 @@ def _summary(chosen: list[Deal], *, deals_enabled: bool) -> str:
             f"Steam free to keep: {picked['steam_free']}",
             f"PlayStation Plus months: {picked['psplus']}",
             f"PlayStation Store free to keep: {picked['ps_free']}",
+            f"Epic Games Store free to keep: {picked['epic_free']}",
         ]
     )
     if deals_enabled:
@@ -67,7 +71,7 @@ def _summary(chosen: list[Deal], *, deals_enabled: bool) -> str:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Post new Steam and PlayStation deals to Discord."
+        description="Post new Steam, PlayStation, and Epic Games Store deals to Discord."
     )
     parser.add_argument(
         "--dry-run",

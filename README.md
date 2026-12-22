@@ -16,27 +16,36 @@ The channel this is aimed at is mostly PS5 players. It runs on your machine or i
 
 ## What it posts
 
-Every post uses the same compact list style. There are no cover-art images and no Platform/Price/Ends field grids.
+Every post uses the same compact list style. There are no cover-art images and no Platform/Price/Ends field grids. The first embed of each message is a banner image with no title, description, or color. Free-game and PlayStation Plus messages use `assets/banner-free.png`. The paid roundup uses `assets/banner-paid.png`. If free posts split across several messages, the banner is only on the first one. A run with no deals never posts a banner by itself.
+
+The banner URLs are the raw GitHub files on `main`:
+
+- `https://raw.githubusercontent.com/olstromej/gaming-deals-discord/main/assets/banner-free.png`
+- `https://raw.githubusercontent.com/olstromej/gaming-deals-discord/main/assets/banner-paid.png`
+
+Both URLs live in `deals_bot/format.py`.
+
+Store headings are wrapped in the server's custom emojis, for example `<:reddot:1570533045914570853> Steam Top Deals <:star:1570533079636775105>`. The same pattern is used for PlayStation 5 Top Deals, Epic Top Deals, Epic Free Games, Steam Free Games, PlayStation Free Games, and the PlayStation Plus Essential month heading. If a heading has to be shortened, the emoji markup stays intact.
 
 Free-to-keep games go out as one color-coded embed per store:
 
-- **Steam Free Games** (Steam blue `#66c0f4`)
-- **PlayStation Free Games** (PlayStation blue `#0070d1`)
-- **Epic Free Games** (Epic light gray `#f4f4f4`)
+- **Steam Free Games** (`#3c87c6`)
+- **PlayStation Free Games** (`#d22314`)
+- **Epic Free Games** (`#ede1c1`)
 
 Each free game is a two-line entry with a clickable Markdown title link, **Free**, the original price when the store provides one, and `-100%`. A missing original price is left out. End times stay visible in Eastern Time (`America/New_York`). When every game in that embed ends at the same time, the time is shown once in the footer.
 
-Each PlayStation Plus Essential month is still **one embed**, titled like `PlayStation Plus Essential — December 2026`. The embed title links to the PlayStation Blog post. Each game is its own entry with the platforms on the line beneath. The feed has no per-game store URLs, so the game titles are not linked. The claim window stays in the footer.
+Each PlayStation Plus Essential month is still **one embed**, titled like `PlayStation Plus Essential — December 2026` and wrapped in the same emoji heading. The side color is `#d22314`. The embed title links to the PlayStation Blog post. Each game is its own entry with the platforms on the line beneath. The feed has no per-game store URLs, so the game titles are not linked. The claim window stays in the footer. When a free-game message includes both, PlayStation Plus comes before Epic Free Games.
 
-Paid deals go out as **one Discord message** with up to three color-coded embeds:
+Paid deals go out as **one Discord message** with up to three color-coded embeds, in this order:
 
-- **Steam Top Deals** (Steam blue `#66c0f4`)
-- **PlayStation 5 Top Deals** (PlayStation blue `#0070d1`)
-- **Epic Top Deals** (Epic light gray `#f4f4f4`)
+- **Steam Top Deals** (`#3c87c6`)
+- **PlayStation 5 Top Deals** (`#d22314`)
+- **Epic Top Deals** (`#ede1c1`)
 
 A store embed is omitted when that store has no qualifying paid deals. Each paid deal is a two-line entry with a clickable Markdown title link, the sale price, the original price, and the discount. Steam and Epic sale end times are shown in Eastern Time, for example `Jan 4, 2027 at 1:00 PM ET`. When every Steam or Epic deal in the embed ends at the same time, that time is shown once in the footer.
 
-Messages are sent in batches of up to 10 embeds. Mentions are turned off (`allowed_mentions` is `{"parse": []}`). The bot waits between batches and backs off when Discord returns HTTP 429. PlayStation Store GraphQL requests that return a transient HTTP 403 are retried with a short backoff.
+Messages stay within Discord's limits of 10 embeds and 6000 characters, counting the banner embed. Mentions are turned off (`allowed_mentions` is `{"parse": []}`). The bot waits between batches and backs off when Discord returns HTTP 429. PlayStation Store GraphQL requests that return a transient HTTP 403 are retried with a short backoff.
 
 ## Sources
 

@@ -61,7 +61,7 @@ def test_same_sale_window_is_one_seen_key_and_digest_is_one_message():
     payloads = message_payloads(list(chosen), batch_size=10)
     assert len(payloads) == 1
     assert payloads[0]["allowed_mentions"] == {"parse": []}
-    assert payloads[0]["embeds"][0]["title"] == "Steam Top Deals"
+    assert payloads[0]["embeds"][1]["title"] and "Steam Top Deals" in payloads[0]["embeds"][1]["title"]
     rendered = render_steam_digest(list(chosen))
     assert "Portal" in rendered
     assert "`-60%`" in rendered or "`-70%`" in rendered

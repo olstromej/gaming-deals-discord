@@ -7,13 +7,19 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "run posts new deals; seed records current deals without posting"
+        description: "run posts new deals; seed records current deals without posting; adopt tracks existing messages"
         required: true
         default: run
         type: choice
         options:
           - run
           - seed
+          - adopt
+      message_ids:
+        description: "For adopt: Discord message ids, separated by commas or spaces"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -30,17 +36,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Seed or post
+      - name: Seed, adopt, or post
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
+          ADOPT_MESSAGE_IDS: ${{ github.event.inputs.message_ids }}
         run: |
           if [ "${{ github.event.inputs.mode }}" = "seed" ]; then
             python -m deals_bot --seed
+          elif [ "${{ github.event.inputs.mode }}" = "adopt" ]; then
+            python -m deals_bot --adopt "${ADOPT_MESSAGE_IDS}"
           else
             python -m deals_bot
           fi

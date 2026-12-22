@@ -185,7 +185,7 @@ python -m deals_bot --seed
 python -m deals_bot
 ```
 
-`--dry-run` prints what would be posted and does not write state or call Discord.
+`--dry-run` prints what would be posted and what cleanup would edit or delete. It does not write state or change Discord.
 
 `--seed` records the alerts that currently qualify and posts nothing. Do this once before the first real run. A real run with an unseeded state file exits without posting.
 
@@ -234,11 +234,54 @@ Environment variables override the file: `ENABLE_DEALS`, `DEALS_INTERVAL_HOURS`,
 
 An item is "the same" as one already seen when the platform id, the discount, and (for Steam) the sale end timestamp match. A deeper discount, or a Steam sale with a new end time, can alert again. An Epic giveaway is the same when the offer id and the claim window match. A later giveaway of that game with a new window can alert again. A paid Epic offer is the same when the offer id, discount, and sale end time match.
 
+## Cleanup
+
+Each successful post is remembered in `state/seen.json` under `messages`: the Discord message id, the banner, and the deals in that message. Discord returns the message only when the webhook POST uses `wait=true`, which this bot now does. Message ids are stored. The webhook URL and token are not.
+
+On every scheduled run, before new deals are posted, the bot checks those tracked messages. Cleanup also runs when there is nothing new to post, and when the paid roundup is skipped by the 72-hour interval. An edit or delete does not send a new notification. Removing a deal from a message does not clear its seen key, so that same offer is not posted again.
+
+A deal is removed when its known end time has passed:
+
+- Steam sales, using the stored sale end
+- Epic free games and Epic paid deals, using the stored window
+- PlayStation Plus monthly games, using the blog window in the embed footer
+
+The PlayStation Plus blog gives dates only, such as `Tuesday, December 1 to Monday January 4`, with no hour and no time zone. This bot does not convert that label into a timestamp when it posts. The US store keeps those games claimable until 9:00 AM Pacific on the next calendar day (5:00 PM UTC while Pacific is on standard time). December 2026's games stay up through that cutoff on January 5, 2027. Cleanup waits until then so the month is not removed on the announced last day.
+
+PlayStation 5 Store deals have no end time in the All Deals grid. For those, cleanup opens that product's US store page and reads the purchase offer: the store's `offerAvailability` end time and the current price. If the offer has ended, or the price is no longer the posted price or better, the deal comes off the message. Leaving the bot's top picks, rank, or filters does not count as ended.
+
+Steam and Epic offers are also checked on that specific product when the known end is still in the future, so a sale that ends early or whose price got worse can come down. A failed request, an empty response, a rate limit, or a missing product leaves the deal up until a later run.
+
+Ended deals are removed by editing the message in place. Remaining deals keep the same look, order, wording, and prices. A store section with no deals left is dropped. If no deals remain, the whole message is deleted. A message is never left with only the banner.
+
+A 404 means the message was deleted by hand. The bot stops tracking it and does not repost. Discord rate limits are retried. A cleanup failure is logged and does not block new posts. A posting failure does not throw away cleanup that already succeeded. Old `state/seen.json` files without `messages` still load and do not reseed or repost. Deleted messages are dropped from state so the tracked list does not grow forever.
+
+`--dry-run` prints the cleanup plan and does not edit, delete, or write state.
+
+If posting uses a bot token instead of a webhook, cleanup edits and deletes through the channel message API the same way.
+
+### Adopt older posts
+
+Two live messages were posted before tracking existed:
+
+- `1584765726319972493` — Free loot: PlayStation Plus December and the Epic free game
+- `1584765736151416935` — Top Deals: 5 Steam, 3 PS5, 3 Epic
+
+Adopt them once, without editing or reposting:
+
+```bash
+python -m deals_bot --adopt 1584765726319972493,1584765736151416935
+```
+
+Or on the Actions tab, run **Deal alerts** with mode **adopt** and those ids in **message_ids**.
+
+Adopt reads each webhook message, matches the embed text to `state/seen.json` (Steam app ids and PS5 product ids come from the links), and starts tracking. It fails without saving if a line cannot be matched to exactly one seen key. Message ids are checked before any request. Running adopt again on an id that is already tracked leaves that record unchanged.
+
 ## State file
 
 Seen items are stored in `state/seen.json`. The file starts unseeded (`"seeded": false`). `--seed` sets that flag and records the current items.
 
-GitHub Actions **commits this file back to the branch** after a seed or after new items are posted. The Actions cache is not used. GitHub can evict a cache at any time, and an evicted cache would make every current deal look new.
+GitHub Actions **commits this file back to the branch** after a seed, after adopt, after cleanup, or after new items are posted. The commit step runs even when nothing new was posted, so cleanup changes are saved. The Actions cache is not used. GitHub can evict a cache at any time, and an evicted cache would make every current deal look new.
 
 A Steam or PlayStation source that fails (HTTP error, a PlayStation hash Sony has rotated, a nonsense Steam row count) aborts the run before anything is posted or recorded. An Epic failure or unexpected Epic payload is logged and skipped, so Steam and PlayStation alerts still go out. A Discord failure after some messages were accepted records only those, so they are not sent twice. Existing `state/seen.json` files keep loading. Epic giveaways that are live when this source is added can post as new. Paid Epic deals that are not yet in state can post in the next eligible roundup.
 
@@ -250,7 +293,8 @@ A Steam or PlayStation source that fails (HTTP error, a PlayStation hash Sony ha
 
 1. Add the repository secret `DISCORD_WEBHOOK_URL` (or `DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID`).
 2. On the Actions tab, run **Deal alerts** once with the mode set to **seed**. That commits `state/seen.json` and posts nothing.
-3. Later scheduled runs post only new items and commit the updated state file.
+3. To start cleaning the two posts from before tracking, run **Deal alerts** with mode **adopt** and `message_ids` set to `1584765726319972493,1584765736151416935`. That reads those messages and commits the tracked records. It does not edit or repost them.
+4. Later scheduled runs clean up ended deals, post only new items, and commit the updated state file.
 
 Until that seed has been committed, the scheduled run exits on purpose and posts nothing.
 
@@ -269,4 +313,4 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, a PlayStation Store deals page, Epic Games Store promotions, and the Epic Top Sellers chart). They cover parsing, the discount cutoff, seen-state dedupe, Discord embed formatting, Eastern Time sale ends, PlayStation Store 403 retries, Epic giveaway windows, Epic paid-deal selection, Steam overlap, and Epic failures that must not block the other stores. They do not call the network.
+Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, a PlayStation Store deals page, Epic Games Store promotions, and the Epic Top Sellers chart). They cover parsing, the discount cutoff, seen-state dedupe, Discord embed formatting, Eastern Time sale ends, PlayStation Store 403 retries, Epic giveaway windows, Epic paid-deal selection, Steam overlap, Epic failures that must not block the other stores, message cleanup, PlayStation Plus cutoff timing, PS5 product-page checks, adopt, and webhook-token redaction. They do not call the network.

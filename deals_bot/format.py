@@ -37,6 +37,19 @@ _PSPLUS_LINE = re.compile(
 )
 
 
+def inner_heading(title: str) -> str:
+    """Return the store heading without the surrounding server emojis."""
+
+    text = title or ""
+    if (
+        text.startswith(HEADING_PREFIX)
+        and text.endswith(HEADING_SUFFIX)
+        and len(text) >= len(HEADING_PREFIX) + len(HEADING_SUFFIX)
+    ):
+        return text[len(HEADING_PREFIX) : len(text) - len(HEADING_SUFFIX)]
+    return text
+
+
 def store_heading(name: str) -> str:
     """Wrap a store heading in the server emojis, truncating only the inner text."""
 
@@ -612,6 +625,46 @@ def message_payloads(deals: list[Deal], batch_size: int) -> list[dict]:
     """Compact store lists for free games, PS Plus months, and paid deals."""
 
     return [payload for payload, _chunk in alert_batches(deals, batch_size)]
+
+
+def rebuild_tracked_payload(
+    deals: list[Deal],
+    *,
+    banner_url: str | None,
+    batch_size: int = MAX_EMBEDS_PER_MESSAGE,
+) -> dict | None:
+    """Rebuild one already-posted message from the deals that are still live.
+
+    Returns None when no deals remain, so the caller can delete the message
+    instead of leaving a banner by itself.
+    """
+
+    if not deals:
+        return None
+    paid = [deal for deal in deals if deal.kind == "deal"]
+    others = [deal for deal in deals if deal.kind != "deal"]
+    if paid and others:
+        # A tracked message is either a free/PS Plus batch or the paid roundup.
+        paid = []
+        others = list(deals)
+    if paid:
+        embeds = paid_roundup_embeds(paid)
+        if not embeds:
+            return None
+        payload = {
+            "embeds": embeds,
+            "allowed_mentions": dict(ALLOWED_MENTIONS),
+        }
+        if banner_url:
+            payload["embeds"] = [banner_embed(banner_url), *embeds]
+        return payload
+    items = _free_items(others)
+    if not items:
+        return None
+    batches = _chunk_payloads(items, batch_size, banner_url=banner_url)
+    if not batches:
+        return None
+    return batches[0][0]
 
 
 def _render_embed(embed: dict) -> list[str]:

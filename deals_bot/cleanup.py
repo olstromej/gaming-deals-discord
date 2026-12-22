@@ -1,0 +1,201 @@
+"""Edit or delete tracked Discord messages when posted deals end."""
+
+from __future__ import annotations
+
+import sys
+from datetime import datetime, timezone
+
+from deals_bot.config import Config
+from deals_bot.discord import delete_message, edit_message, is_missing_message
+from deals_bot.errors import DealsError
+from deals_bot.expiry import deal_has_ended
+from deals_bot.format import rebuild_tracked_payload
+from deals_bot.http_client import HttpClient
+from deals_bot.state import State
+from deals_bot.tracking import deal_from_snapshot, snapshot_deal
+
+
+def plan_cleanup(
+    state: State,
+    *,
+    now: datetime,
+    client: HttpClient | None,
+    config: Config,
+) -> list[dict]:
+    """Return the cleanup actions for tracked messages. Does not call Discord."""
+
+    actions = []
+    for message_id, record in list(state.messages.items()):
+        snapshots = list(record.get("deals") or [])
+        remaining = []
+        ended = []
+        for snapshot in snapshots:
+            deal = deal_from_snapshot(snapshot)
+            if deal_has_ended(deal, now=now, client=client, config=config):
+                ended.append(deal)
+            else:
+                remaining.append(deal)
+        if not ended:
+            actions.append(
+                {
+                    "id": message_id,
+                    "action": "keep",
+                    "ended": [],
+                    "remaining": remaining,
+                    "record": record,
+                }
+            )
+            continue
+        if not remaining:
+            actions.append(
+                {
+                    "id": message_id,
+                    "action": "delete",
+                    "ended": ended,
+                    "remaining": [],
+                    "record": record,
+                }
+            )
+            continue
+        payload = rebuild_tracked_payload(
+            remaining,
+            banner_url=record.get("banner_url"),
+            batch_size=config.discord_batch_size,
+        )
+        if payload is None or not _payload_has_deals(payload):
+            actions.append(
+                {
+                    "id": message_id,
+                    "action": "delete",
+                    "ended": ended,
+                    "remaining": [],
+                    "record": record,
+                }
+            )
+            continue
+        actions.append(
+            {
+                "id": message_id,
+                "action": "edit",
+                "ended": ended,
+                "remaining": remaining,
+                "payload": payload,
+                "record": record,
+            }
+        )
+    return actions
+
+
+def _payload_has_deals(payload: dict) -> bool:
+    for embed in payload.get("embeds") or []:
+        if not isinstance(embed, dict):
+            continue
+        if embed.get("title") or embed.get("description"):
+            return True
+    return False
+
+
+def describe_cleanup(actions: list[dict]) -> str:
+    if not actions:
+        return "Cleanup: no tracked messages."
+    lines = ["Cleanup:"]
+    changed = False
+    for action in actions:
+        message_id = action["id"]
+        kind = action["action"]
+        if kind == "keep":
+            lines.append(f"  Message {message_id}: unchanged.")
+            continue
+        changed = True
+        titles = ", ".join(deal.title for deal in action["ended"]) or "ended deals"
+        if kind == "delete":
+            lines.append(
+                f"  Message {message_id}: would delete, no deals left ({titles})."
+            )
+        else:
+            lines.append(
+                f"  Message {message_id}: would edit, removing {titles}."
+            )
+    if not changed:
+        lines.append("  Nothing to edit or delete.")
+    return "\n".join(lines)
+
+
+def run_cleanup(
+    state: State,
+    *,
+    now: datetime | None = None,
+    client: HttpClient,
+    config: Config,
+    env: dict[str, str],
+    dry_run: bool = False,
+) -> bool:
+    """Apply cleanup. Returns True when tracked state changed.
+
+    A failure on one message is logged and does not stop the others. Seen keys
+    are left in place so a removed deal is not posted again.
+    """
+
+    now = now or datetime.now(timezone.utc)
+    if not state.messages:
+        if dry_run:
+            print("Cleanup: no tracked messages.")
+        return False
+    if not dry_run and not _can_manage_messages(env):
+        print(
+            "Cleanup skipped: set DISCORD_WEBHOOK_URL, or DISCORD_BOT_TOKEN and "
+            "DISCORD_CHANNEL_ID, to edit or delete tracked messages.",
+            file=sys.stderr,
+        )
+        return False
+
+    actions = plan_cleanup(state, now=now, client=client, config=config)
+    if dry_run:
+        print(describe_cleanup(actions))
+        return False
+
+    changed = False
+    for action in actions:
+        message_id = action["id"]
+        kind = action["action"]
+        if kind == "keep":
+            continue
+        try:
+            if kind == "delete":
+                delete_message(client, message_id, env=env)
+                state.messages.pop(message_id, None)
+                changed = True
+                print(f"Deleted message {message_id}; no deals were still on offer.")
+            else:
+                edit_message(client, message_id, action["payload"], env=env)
+                record = dict(action["record"])
+                record["deals"] = [snapshot_deal(deal) for deal in action["remaining"]]
+                state.messages[message_id] = record
+                changed = True
+                removed = ", ".join(deal.title for deal in action["ended"])
+                print(f"Edited message {message_id}; removed {removed}.")
+        except DealsError as exc:
+            if is_missing_message(exc):
+                state.messages.pop(message_id, None)
+                changed = True
+                print(
+                    f"Message {message_id} is gone, so it is no longer tracked.",
+                    file=sys.stderr,
+                )
+                continue
+            print(f"Cleanup failed for message {message_id}: {exc}", file=sys.stderr)
+        except Exception as exc:
+            print(f"Cleanup failed for message {message_id}: {exc}", file=sys.stderr)
+        if config.discord_pause_seconds:
+            try:
+                client.pause(config.discord_pause_seconds)
+            except Exception:
+                pass
+    return changed
+
+
+def _can_manage_messages(env: dict[str, str]) -> bool:
+    webhook = env.get("DISCORD_WEBHOOK_URL", "").strip()
+    token = env.get("DISCORD_BOT_TOKEN", "").strip()
+    channel = env.get("DISCORD_CHANNEL_ID", "").strip()
+    return bool(webhook or (token and channel))

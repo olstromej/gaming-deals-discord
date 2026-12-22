@@ -1,6 +1,72 @@
 {
   "version": 1,
   "seeded": true,
-  "last_deals_post": null,
-  "seen": {}
+  "last_deals_post": "2026-12-22T02:53:12Z",
+  "seen": {
+    "epic-deal:e7f4ac33ff3d4ce4b243075f0b5dba84:e6a2f923552f4d82b323ea2e03a261e1:60:2027-01-07T16:00:00Z": {
+      "title": "EA SPORTS FC\u2122 27",
+      "source": "epic",
+      "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "epic-deal:helloneighbor:d76580cab11b4216bfa1a16ee820d680:80:2027-01-04T18:00:00Z": {
+      "title": "Hello Neighbor",
+      "source": "epic",
+      "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "epic-deal:morpho:9b25216887da4b80af40769e6910cd20:90:2027-01-04T18:00:00Z": {
+      "title": "Hello Neighbor: Hide and Seek",
+      "source": "epic",
+      "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "epic:d5241c76f178492ea1540fce45616757:74af9838712c44f7a8c3fd70a42b8acb:2026-12-21T16:00:00Z:2026-12-22T16:00:00Z": {
+      "title": "Demonic Mahjong",
+      "source": "epic",
+      "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "psn:UP0006-PPSA02342_00-ITTAKESTWORETAIL:80": {
+      "title": "It Takes Two PS4\u2122 & PS5\u2122",
+      "source": "ps_store",
+      "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "psn:UP0006-PPSA19534_00-SANTIAGOSTANDARD:75": {
+      "title": "Battlefield\u2122 6",
+      "source": "ps_store",
+      "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "psn:UP0082-PPSA08666_00-0783148264580163:85": {
+      "title": "FINAL FANTASY VII REBIRTH",
+      "source": "ps_store",
+      "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "psplus:2026-12": {
+      "title": "PlayStation Plus Essential \u2014 December 2026",
+      "source": "psplus",
+      "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "steam-deal:1091500:1799085600": {
+      "title": "Cyberpunk 2077",
+      "source": "steam",
+      "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "steam-deal:1174180:1799085600": {
+      "title": "Red Dead Redemption 2",
+      "source": "steam",
+      "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "steam-deal:1426210:1799085600": {
+      "title": "It Takes Two",
+      "source": "steam",
+      "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "steam-deal:1771300:1799085600": {
+      "title": "Kingdom Come: Deliverance II",
+      "source": "steam",
+      "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "steam-deal:3240220:1799085600": {
+      "title": "Grand Theft Auto V Enhanced",
+      "source": "steam",
+      "seen_at": "2026-12-22T02:53:14Z"
+    }
+  }
 }

@@ -213,7 +213,14 @@ def _write_tracked(path: Path, records: list[dict], seen_deals: list) -> None:
 
 
 def _record(message_id, deals, banner):
-    return track_message(message_id, deals, banner_url=banner, posted_at="2026-12-22T02:53:14Z")
+    paid = bool(deals) and all(deal.kind == "deal" for deal in deals)
+    return track_message(
+        message_id,
+        deals,
+        banner_url=banner,
+        posted_at="2026-12-22T02:53:14Z",
+        paid_layout=2 if paid else None,
+    )
 
 
 def _steam_live(appid="1091500", price="1799", original="5999", percent=70, end=1799085600):
@@ -504,3 +511,73 @@ def test_dropping_out_of_the_top_list_does_not_end_a_ps5_deal(tmp_path):
     client = CleanupClient(ps_html=html)
     # The current scan can omit the game; the product page still shows the sale.
     assert deal_has_ended(deal, now=NOW, client=client, config=Config()) is False
+
+
+def test_tracked_paid_message_is_refreshed_once_with_end_dates(tmp_path):
+    state = tmp_path / "seen.json"
+    steam = _steam()
+    playstation = _ps()
+    epic = _epic()
+    record = track_message(
+        PAID_ID,
+        [steam, playstation, epic],
+        banner_url=BANNER_PAID_URL,
+        posted_at="2026-12-22T02:53:14Z",
+    )
+    assert "paid_layout" not in record
+    _write_tracked(state, [record], [steam, playstation, epic])
+    html = (FIXTURES / "ps_product_offer.html").read_bytes()
+    client = CleanupClient(ps_html=html, steam=_steam_live())
+    keys_before = set(load_state(state).seen)
+
+    assert run(["--state", str(state)], ENV, client, lambda config, client: [steam, playstation, epic]) == 0
+    assert client.payloads == []
+    assert len(client.edits) == 1
+    payload = client.edits[0][1]
+    descriptions = "\n".join(embed.get("description") or "" for embed in payload["embeds"])
+    assert "Ends Jan 4, 2027 at 1:00 PM ET" in descriptions
+    assert "Deals Rank #12 · Ends Jan 9, 2027 at 2:59 AM ET" in descriptions
+    assert "#4 Top Seller · Ends Jan 4, 2027 at 1:00 PM ET" in descriptions
+    steam_footer = next(
+        embed["footer"]["text"]
+        for embed in payload["embeds"]
+        if embed.get("title") and "Steam Top Deals" in embed["title"]
+    )
+    assert steam_footer == "Steam"
+    loaded = load_state(state)
+    assert set(loaded.seen) == keys_before
+    assert playstation.key in loaded.seen
+    assert loaded.messages[PAID_ID]["paid_layout"] == 2
+    stored_ps = next(
+        deal for deal in loaded.messages[PAID_ID]["deals"] if deal["source"] == "ps_store"
+    )
+    assert stored_ps["key"] == playstation.key
+    assert stored_ps["ends_at"] == "2027-01-09T07:59:00Z"
+
+    client.edits.clear()
+    assert run(["--state", str(state)], ENV, client, lambda config, client: [steam, playstation, epic]) == 0
+    assert client.edits == []
+    assert client.payloads == []
+    assert set(load_state(state).seen) == keys_before
+
+
+def test_refresh_leaves_a_playstation_date_off_when_the_product_page_cannot_be_read(tmp_path):
+    state = tmp_path / "seen.json"
+    playstation = _ps()
+    record = track_message(
+        PAID_ID,
+        [playstation],
+        banner_url=BANNER_PAID_URL,
+        posted_at="2026-12-22T02:53:14Z",
+    )
+    _write_tracked(state, [record], [playstation])
+    client = CleanupClient(ps_html=b"<html>no offers here</html>")
+    assert run(["--state", str(state)], ENV, client, lambda config, client: [playstation]) == 0
+    assert len(client.edits) == 1
+    description = client.edits[0][1]["embeds"][1]["description"]
+    assert "FINAL FANTASY VII REBIRTH" in description
+    assert "Deals Rank #12" in description
+    assert "Ends " not in description
+    loaded = load_state(state)
+    assert loaded.messages[PAID_ID]["deals"][0]["ends_at"] is None
+    assert playstation.key in loaded.seen

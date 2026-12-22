@@ -153,7 +153,7 @@ def _steam_review_bit(deal: Deal) -> str | None:
     return text
 
 
-def steam_metadata_line(deal: Deal, *, include_end: bool) -> str:
+def steam_metadata_line(deal: Deal, *, include_end: bool = True) -> str:
     parts: list[str] = []
     reviews = _steam_review_bit(deal)
     if reviews:
@@ -165,13 +165,18 @@ def steam_metadata_line(deal: Deal, *, include_end: bool) -> str:
     return " · ".join(parts)
 
 
-def playstation_metadata_line(deal: Deal) -> str:
+def playstation_metadata_line(deal: Deal, *, include_end: bool = True) -> str:
+    parts: list[str] = []
     if deal.popularity is not None:
-        return f"Deals Rank #{deal.popularity}"
-    return deal.platform or "PlayStation 5"
+        parts.append(f"Deals Rank #{deal.popularity}")
+    else:
+        parts.append(deal.platform or "PlayStation 5")
+    if include_end and deal.ends_at is not None:
+        parts.append(f"Ends {format_sale_end_eastern(deal.ends_at)}")
+    return " · ".join(parts)
 
 
-def epic_paid_metadata_line(deal: Deal, *, include_end: bool) -> str:
+def epic_paid_metadata_line(deal: Deal, *, include_end: bool = True) -> str:
     parts: list[str] = []
     if deal.popularity is not None:
         parts.append(f"#{deal.popularity} Top Seller")
@@ -194,12 +199,6 @@ def _shared_end(deals: list[Deal]):
     return None
 
 
-def _shared_steam_end(deals: list[Deal]):
-    """Return the common sale end when every Steam deal has the same timestamp."""
-
-    return _shared_end(deals)
-
-
 def _deal_block(headline: str, metadata: str) -> str:
     if metadata:
         return f"{headline}\n{metadata}"
@@ -209,28 +208,18 @@ def _deal_block(headline: str, metadata: str) -> str:
 def steam_top_deals_embed(deals: list[Deal]) -> dict:
     """Color-coded Steam paid-deal embed for the paid-deals roundup."""
 
-    shared_end = _shared_steam_end(deals)
-    include_end = shared_end is None
     blocks = [
         _deal_block(
             paid_deal_headline(deal),
-            steam_metadata_line(deal, include_end=include_end),
+            steam_metadata_line(deal, include_end=True),
         )
         for deal in deals
     ]
-    if shared_end is not None:
-        when = format_sale_end_eastern(shared_end)
-        if len(deals) == 1:
-            footer = f"Steam · Ends {when}"
-        else:
-            footer = f"Steam · All {len(deals)} end {when}"
-    else:
-        footer = "Steam"
     return _paid_embed(
         title=store_heading("Steam Top Deals"),
         description="\n\n".join(blocks),
         color=STEAM_COLOR,
-        footer=footer,
+        footer="Steam",
     )
 
 
@@ -238,7 +227,10 @@ def playstation_top_deals_embed(deals: list[Deal]) -> dict:
     """Color-coded PlayStation 5 paid-deal embed for the paid-deals roundup."""
 
     blocks = [
-        _deal_block(paid_deal_headline(deal), playstation_metadata_line(deal))
+        _deal_block(
+            paid_deal_headline(deal),
+            playstation_metadata_line(deal, include_end=True),
+        )
         for deal in deals
     ]
     return _paid_embed(
@@ -249,24 +241,13 @@ def playstation_top_deals_embed(deals: list[Deal]) -> dict:
     )
 
 
-def _epic_paid_footer(deals: list[Deal], shared_end) -> str:
-    if shared_end is None:
-        return "Epic Games Store US"
-    when = format_sale_end_eastern(shared_end)
-    if len(deals) == 1:
-        return f"Epic Games Store US · Ends {when}"
-    return f"Epic Games Store US · All {len(deals)} end {when}"
-
-
 def epic_top_deals_embed(deals: list[Deal]) -> dict:
     """Color-coded Epic paid-deal embed for the paid-deals roundup."""
 
-    shared_end = _shared_end(deals)
-    include_end = shared_end is None
     blocks = [
         _deal_block(
             paid_deal_headline(deal),
-            epic_paid_metadata_line(deal, include_end=include_end),
+            epic_paid_metadata_line(deal, include_end=True),
         )
         for deal in deals
     ]
@@ -274,7 +255,7 @@ def epic_top_deals_embed(deals: list[Deal]) -> dict:
         title=store_heading("Epic Top Deals"),
         description="\n\n".join(blocks),
         color=EPIC_COLOR,
-        footer=_epic_paid_footer(deals, shared_end),
+        footer="Epic Games Store US",
     )
 
 

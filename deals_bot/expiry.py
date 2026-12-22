@@ -149,6 +149,33 @@ def _psplus_year(deal: Deal) -> int | None:
     return None
 
 
+def lookup_offer_end(
+    deal: Deal,
+    client: HttpClient | None,
+    config: Config,
+) -> datetime | None:
+    """Read a live offer end from the store page. None means unknown; never guess."""
+
+    if client is None:
+        return None
+    try:
+        live = _live_offer(deal, client, config)
+    except Exception as exc:
+        print(
+            f"Could not read the sale end for {deal.title}: {exc}",
+            file=sys.stderr,
+        )
+        return None
+    if not live:
+        return None
+    ends = live.get("ends_at")
+    if not isinstance(ends, datetime):
+        return None
+    if ends.tzinfo is None:
+        ends = ends.replace(tzinfo=timezone.utc)
+    return ends.astimezone(timezone.utc)
+
+
 def deal_has_ended(
     deal: Deal,
     *,

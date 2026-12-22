@@ -36,6 +36,7 @@ def test_old_state_without_messages_loads(tmp_path):
     loaded = load_state(path)
     assert loaded.seeded is True
     assert loaded.messages == {}
+    assert loaded.last_full_check is None
     assert "steam:1:80:0" in loaded.seen
 
 

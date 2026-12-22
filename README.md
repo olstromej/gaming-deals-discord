@@ -43,7 +43,7 @@ Paid deals go out as **one Discord message** with up to three color-coded embeds
 - **PlayStation 5 Top Deals** (`#d22314`)
 - **Epic Top Deals** (`#ede1c1`)
 
-A store embed is omitted when that store has no qualifying paid deals. Each paid deal is a two-line entry with a clickable Markdown title link, the sale price, the original price, and the discount. Steam and Epic sale end times are shown in Eastern Time, for example `Jan 4, 2027 at 1:00 PM ET`. When every Steam or Epic deal in the embed ends at the same time, that time is shown once in the footer.
+A store embed is omitted when that store has no qualifying paid deals. Each paid deal is a two-line entry with a clickable Markdown title link, the sale price, the original price, and the discount. The line under each paid game carries that deal's own end time in Eastern Time, for example `#9 Top Seller · Ends Jan 4, 2027 at 1:00 PM ET` or `Deals Rank #27 · Ends Jan 9, 2027 at 2:59 AM ET`. The Steam footer is just `Steam`, so the date is not repeated. PlayStation Store end times are not in the deals grid; the bot reads them from each selected product's store page. If a date cannot be read, it is left off and the deal still posts. Free-game and PlayStation Plus posts keep their current end-date text.
 
 Messages stay within Discord's limits of 10 embeds and 6000 characters, counting the banner embed. Mentions are turned off (`allowed_mentions` is `{"parse": []}`). The bot waits between batches and backs off when Discord returns HTTP 429. PlayStation Store GraphQL requests that return a transient HTTP 403 are retried with a short backoff.
 
@@ -96,7 +96,7 @@ Each kept month is **one embed**. Each game is its own compact entry, with the p
 
 Only the current month and the next month are posted. Older lineup posts still sitting in the feed are ignored, so a catch-up run does not replay the last several months.
 
-The feed only carries the latest posts (about ten). A run every six hours will see a new announcement while it is still in the feed. An announcement that has already scrolled off will not be detected.
+The feed only carries the latest posts (about ten). A full scan about every six hours will see a new announcement while it is still in the feed. An announcement that has already scrolled off will not be detected.
 
 These games require PlayStation Plus Essential. They are not free for people without the subscription.
 
@@ -248,6 +248,8 @@ A deal is removed when its known end time has passed:
 
 The PlayStation Plus blog gives dates only, such as `Tuesday, December 1 to Monday January 4`, with no hour and no time zone. This bot does not convert that label into a timestamp when it posts. The US store keeps those games claimable until 9:00 AM Pacific on the next calendar day (5:00 PM UTC while Pacific is on standard time). December 2026's games stay up through that cutoff on January 5, 2027. Cleanup waits until then so the month is not removed on the announced last day.
 
+Paid messages posted before each deal showed its own end date are updated once, in place, on the next cleanup. That edit does not send a new message and does not change seen keys, so a deal that already posted is not posted again. Later cleanups leave the message alone when nothing ended. PlayStation deals in those older records have no stored end time; cleanup reads the product page and adds the date when the store still shows one.
+
 PlayStation 5 Store deals have no end time in the All Deals grid. For those, cleanup opens that product's US store page and reads the purchase offer: the store's `offerAvailability` end time and the current price. If the offer has ended, or the price is no longer the posted price or better, the deal comes off the message. Leaving the bot's top picks, rank, or filters does not count as ended.
 
 Steam and Epic offers are also checked on that specific product when the known end is still in the future, so a sale that ends early or whose price got worse can come down. A failed request, an empty response, a rate limit, or a missing product leaves the deal up until a later run.
@@ -289,14 +291,16 @@ A Steam or PlayStation source that fails (HTTP error, a PlayStation hash Sony ha
 
 `.github/workflows/tests.yml` runs pytest on push and on pull requests.
 
-`.github/workflows/deals.yml` runs every 6 hours (`17 */6 * * *`) and can also be started by hand.
+`.github/workflows/deals.yml` starts every hour at minute 17 (`17 * * * *`) and can also be started by hand. GitHub scheduling is best effort: a slot can start hours late, or GitHub can drop it. The hourly attempts are there so a missed start is recovered by the next one that actually runs.
+
+A full store scan, and any new posts, still happen about every 6 hours. The time of the last successful full check is stored in `state/seen.json` as `last_full_check`. A scheduled attempt that finds a successful check from the last 5 hours skips the scan, still cleans up ended deals, and exits successfully. The 5-hour window leaves room for start-time jitter so the cadence does not drift to 7 hours or more. A failed check does not update `last_full_check`, so the next attempt retries. Manual **run**, **seed**, and **adopt** always do their job and are never skipped by that recency check. Overlapping runs still wait on the `deal-alerts` concurrency group. The workflow commits `state/seen.json` only when that file changed, so an hourly skip with nothing to clean up does not create a commit.
 
 1. Add the repository secret `DISCORD_WEBHOOK_URL` (or `DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID`).
 2. On the Actions tab, run **Deal alerts** once with the mode set to **seed**. That commits `state/seen.json` and posts nothing.
 3. To start cleaning the two posts from before tracking, run **Deal alerts** with mode **adopt** and `message_ids` set to `1584765726319972493,1584765736151416935`. That reads those messages and commits the tracked records. It does not edit or repost them.
-4. Later scheduled runs clean up ended deals, post only new items, and commit the updated state file.
+4. Later scheduled attempts clean up ended deals on every start. About every 6 hours they also scan the stores, post only new items, and commit the updated state file.
 
-Until that seed has been committed, the scheduled run exits on purpose and posts nothing.
+Until that seed has been committed, the scheduled run exits on purpose and posts nothing. Existing `state/seen.json` files without `last_full_check` still load. The next successful full check writes that field. No reseed is required.
 
 The default branch has to allow GitHub Actions to push. The workflow uses `GITHUB_TOKEN` with `contents: write`.
 
@@ -313,4 +317,4 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, a PlayStation Store deals page, Epic Games Store promotions, and the Epic Top Sellers chart). They cover parsing, the discount cutoff, seen-state dedupe, Discord embed formatting, Eastern Time sale ends, PlayStation Store 403 retries, Epic giveaway windows, Epic paid-deal selection, Steam overlap, Epic failures that must not block the other stores, message cleanup, PlayStation Plus cutoff timing, PS5 product-page checks, adopt, and webhook-token redaction. They do not call the network.
+Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, a PlayStation Store deals page, Epic Games Store promotions, and the Epic Top Sellers chart). They cover parsing, the discount cutoff, seen-state dedupe, Discord embed formatting, Eastern Time sale ends, PlayStation Store 403 retries, Epic giveaway windows, Epic paid-deal selection, Steam overlap, Epic failures that must not block the other stores, message cleanup, PlayStation Plus cutoff timing, PS5 product-page checks, adopt, webhook-token redaction, hourly scheduled attempts, skipped scans after a recent success, retries after a failed check, and the one-time paid-deal end-date refresh. They do not call the network.

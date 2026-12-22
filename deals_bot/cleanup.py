@@ -8,11 +8,11 @@ from datetime import datetime, timezone
 from deals_bot.config import Config
 from deals_bot.discord import delete_message, edit_message, is_missing_message
 from deals_bot.errors import DealsError
-from deals_bot.expiry import deal_has_ended
+from deals_bot.expiry import deal_has_ended, lookup_offer_end
 from deals_bot.format import rebuild_tracked_payload
 from deals_bot.http_client import HttpClient
 from deals_bot.state import State
-from deals_bot.tracking import deal_from_snapshot, snapshot_deal
+from deals_bot.tracking import PAID_LAYOUT, deal_from_snapshot, snapshot_deal
 
 
 def plan_cleanup(
@@ -35,7 +35,25 @@ def plan_cleanup(
                 ended.append(deal)
             else:
                 remaining.append(deal)
+        remaining = _with_playstation_ends(remaining, client=client, config=config)
         if not ended:
+            if _needs_paid_refresh(record, remaining):
+                payload = rebuild_tracked_payload(
+                    remaining,
+                    banner_url=record.get("banner_url"),
+                    batch_size=config.discord_batch_size,
+                )
+                actions.append(
+                    {
+                        "id": message_id,
+                        "action": "refresh",
+                        "ended": [],
+                        "remaining": remaining,
+                        "payload": payload,
+                        "record": record,
+                    }
+                )
+                continue
             actions.append(
                 {
                     "id": message_id,
@@ -112,6 +130,10 @@ def describe_cleanup(actions: list[dict]) -> str:
             lines.append(
                 f"  Message {message_id}: would delete, no deals left ({titles})."
             )
+        elif kind == "refresh":
+            lines.append(
+                f"  Message {message_id}: would edit, adding sale end dates."
+            )
         else:
             lines.append(
                 f"  Message {message_id}: would edit, removing {titles}."
@@ -170,10 +192,15 @@ def run_cleanup(
                 edit_message(client, message_id, action["payload"], env=env)
                 record = dict(action["record"])
                 record["deals"] = [snapshot_deal(deal) for deal in action["remaining"]]
+                if _is_paid_record(record) or kind == "refresh":
+                    record["paid_layout"] = PAID_LAYOUT
                 state.messages[message_id] = record
                 changed = True
-                removed = ", ".join(deal.title for deal in action["ended"])
-                print(f"Edited message {message_id}; removed {removed}.")
+                if kind == "refresh":
+                    print(f"Edited message {message_id}; added sale end dates.")
+                else:
+                    removed = ", ".join(deal.title for deal in action["ended"])
+                    print(f"Edited message {message_id}; removed {removed}.")
         except DealsError as exc:
             if is_missing_message(exc):
                 state.messages.pop(message_id, None)
@@ -192,6 +219,37 @@ def run_cleanup(
             except Exception:
                 pass
     return changed
+
+
+def _is_paid_record(record: dict) -> bool:
+    deals = record.get("deals") or []
+    return bool(deals) and all(
+        isinstance(deal, dict) and deal.get("kind") == "deal" for deal in deals
+    )
+
+
+def _needs_paid_refresh(record: dict, remaining: list) -> bool:
+    if not remaining or not all(deal.kind == "deal" for deal in remaining):
+        return False
+    return record.get("paid_layout") != PAID_LAYOUT
+
+
+def _with_playstation_ends(deals: list, *, client: HttpClient | None, config: Config) -> list:
+    """Fill missing PlayStation paid-deal end times from the product page."""
+
+    from dataclasses import replace
+
+    updated = []
+    for deal in deals:
+        if deal.kind != "deal" or deal.source != "ps_store" or deal.ends_at is not None:
+            updated.append(deal)
+            continue
+        ends_at = lookup_offer_end(deal, client, config)
+        if ends_at is None:
+            updated.append(deal)
+            continue
+        updated.append(replace(deal, ends_at=ends_at))
+    return updated
 
 
 def _can_manage_messages(env: dict[str, str]) -> bool:

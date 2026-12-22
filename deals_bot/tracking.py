@@ -128,16 +128,23 @@ def banner_url_from_payload(payload: dict) -> str | None:
     return str(url) if url else None
 
 
+PAID_LAYOUT = 2
+
+
 def track_message(
     message_id: str,
     deals: list[Deal],
     *,
     banner_url: str | None,
     posted_at: str,
+    paid_layout: int | None = None,
 ) -> dict:
-    return {
+    record = {
         "id": str(message_id),
         "posted_at": posted_at,
         "banner_url": banner_url,
         "deals": [snapshot_deal(deal) for deal in deals],
     }
+    if paid_layout is not None:
+        record["paid_layout"] = paid_layout
+    return record

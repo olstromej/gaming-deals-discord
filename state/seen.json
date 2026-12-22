@@ -1,12 +1,57 @@
 {
   "version": 1,
   "seeded": true,
-  "last_deals_post": null,
+  "last_deals_post": "2026-12-22T02:17:00Z",
   "seen": {
     "epic:d5241c76f178492ea1540fce45616757:74af9838712c44f7a8c3fd70a42b8acb:2026-12-21T16:00:00Z:2026-12-22T16:00:00Z": {
       "title": "Demonic Mahjong",
       "source": "epic",
       "seen_at": "2026-12-22T02:14:26Z"
+    },
+    "psn:UP0006-PPSA02342_00-ITTAKESTWORETAIL:80": {
+      "title": "It Takes Two PS4\u2122 & PS5\u2122",
+      "source": "ps_store",
+      "seen_at": "2026-12-22T02:17:03Z"
+    },
+    "psn:UP0006-PPSA19534_00-SANTIAGOSTANDARD:75": {
+      "title": "Battlefield\u2122 6",
+      "source": "ps_store",
+      "seen_at": "2026-12-22T02:17:03Z"
+    },
+    "psn:UP0082-PPSA08666_00-0783148264580163:85": {
+      "title": "FINAL FANTASY VII REBIRTH",
+      "source": "ps_store",
+      "seen_at": "2026-12-22T02:17:03Z"
+    },
+    "psplus:2026-12": {
+      "title": "PlayStation Plus Essential \u2014 December 2026",
+      "source": "psplus",
+      "seen_at": "2026-12-22T02:17:03Z"
+    },
+    "steam-deal:1091500:1799085600": {
+      "title": "Cyberpunk 2077",
+      "source": "steam",
+      "seen_at": "2026-12-22T02:17:03Z"
+    },
+    "steam-deal:1174180:1799085600": {
+      "title": "Red Dead Redemption 2",
+      "source": "steam",
+      "seen_at": "2026-12-22T02:17:03Z"
+    },
+    "steam-deal:1771300:1799085600": {
+      "title": "Kingdom Come: Deliverance II",
+      "source": "steam",
+      "seen_at": "2026-12-22T02:17:03Z"
+    },
+    "steam-deal:252490:1799085600": {
+      "title": "Rust",
+      "source": "steam",
+      "seen_at": "2026-12-22T02:17:03Z"
+    },
+    "steam-deal:3240220:1799085600": {
+      "title": "Grand Theft Auto V Enhanced",
+      "source": "steam",
+      "seen_at": "2026-12-22T02:17:03Z"
     }
   }
 }

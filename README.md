@@ -7,7 +7,7 @@ By default it posts:
 - Steam games that are temporarily free to keep
 - the monthly PlayStation Plus Essential lineup, as **one embed for the month**
 - PlayStation Store games that are temporarily free to keep, when the US deals grid shows one
-- a daily paid-deal roundup split by store: Steam Top Deals and PlayStation 5 Top Deals
+- a paid-deal roundup at most every 3 days, split by store: Steam Top Deals and PlayStation 5 Top Deals
 
 Set `enable_deals` to `false` (or `ENABLE_DEALS=false`) if the channel should only see free games.
 
@@ -79,7 +79,7 @@ The grid does not include when a discount ends.
 
 ### Steam deals
 
-Paid deals are on by default. Set `enable_deals` to `false`, or set `ENABLE_DEALS=false`, for a channel that only wants free games. The daily roundup is separate from the free-game alerts. Free games still post on every run. The roundup lists at most 5 Steam base games and 3 PlayStation Store deals. A Steam game is included only when all of these hold:
+Paid deals are on by default. Set `enable_deals` to `false`, or set `ENABLE_DEALS=false`, for a channel that only wants free games. The paid-deal roundup is separate from the free-game alerts. Free games still post on every run. The roundup lists at most 5 Steam base games and 3 PlayStation Store deals. A Steam game is included only when all of these hold:
 
 - 40% off or more (`steam.min_discount_percent`)
 - regular price at least $10 (`steam.min_original_price`), so a game whose everyday price is under $10 is skipped
@@ -89,7 +89,7 @@ Paid deals are on by default. Set `enable_deals` to `false`, or set `ENABLE_DEAL
 
 Steam games are ranked by their position on the current global top-seller chart (`steam.topseller_rows`, default 200), then review count, then discount. A new release that is selling now can lead an older game with more lifetime reviews. PlayStation Store deals are ranked by current best-seller rank, then discount. Each Steam game is remembered by its app id and sale end time, so the same sale is not posted again. A later sale, with a new end time, can post. The end time is shown in Eastern Time when Steam provides it.
 
-The roundup is sent at most once per `deals_interval_hours` (default 24). The last post time is stored in `state/seen.json`. A run before that interval elapses skips deals and still posts free games. `--dry-run` reports whether the roundup would post or the Eastern Time it is skipped until, and it does not write state. `--dry-run --force-deals` previews the roundup even when it would be skipped.
+The roundup is sent at most once per `deals_interval_hours` (default 72, which is 3 days). The last post time is stored in `state/seen.json`. A run before that interval elapses skips deals and still posts free games. `--dry-run` reports whether the roundup would post or the Eastern Time it is skipped until, and it does not write state. `--dry-run --force-deals` previews the roundup even when it would be skipped.
 
 The query is `IStoreQueryService/Query` with no API key, limited to games. Do not set that discount floor to 100. Steam ignores `min_discount_percent: 100` and returns the whole catalog. Free-to-keep games stay on the search endpoint above.
 
@@ -154,9 +154,9 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `steam.min_review_score` | `very_positive` | Steam review summary required for a paid deal. |
 | `steam.min_percent_positive` | `80` | Minimum share of positive Steam reviews. |
 | `steam.min_review_count` | `1000` | Minimum Steam review count for a paid deal. |
-| `steam.max_deals` | `5` | Most Steam games in the daily roundup. |
-| `playstation.max_deals` | `3` | Most PlayStation Store paid deals in the daily roundup. |
-| `deals_interval_hours` | `24` | Minimum time between deals roundups. Free games are not limited by this. |
+| `steam.max_deals` | `5` | Most Steam games in the paid-deal roundup. |
+| `playstation.max_deals` | `3` | Most PlayStation Store paid deals in the paid-deal roundup. |
+| `deals_interval_hours` | `72` | Minimum time between deals roundups (3 days). Free games are not limited by this. |
 | `playstation.max_bestseller_rank` | `200` | Paid PS Store deals must be at least this high in the current best-seller list. `0` turns the rank gate off. |
 | `state_path` | `state/seen.json` | Where seen items are stored. |
 | `request_pause_seconds` | `0.2` | Pause between store pages. |

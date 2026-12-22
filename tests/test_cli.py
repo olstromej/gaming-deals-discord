@@ -106,7 +106,7 @@ def test_dry_run_prints_items_without_saving_or_posting(tmp_path, capsys):
     assert run(["--dry-run", "--state", str(state)], {}, client, _fetch([deal])) == 0
     out = capsys.readouterr().out
     assert "Visible Deal" in out
-    assert "platform: Steam" in out
+    assert "[Steam Free Games]" in out
     assert "https://store.steampowered.com/app/9" in out
     assert "Would post 1 message" in out
     assert "has not been seeded" in out
@@ -162,7 +162,16 @@ def test_batches_of_one_record_a_partial_send(tmp_path):
     )
     deals = [
         make_deal(kind="free_to_keep", key="steam:1:100:0", title="One", discount_percent=100, price="Free"),
-        make_deal(kind="free_to_keep", key="steam:2:100:0", title="Two", discount_percent=100, price="Free"),
+        make_deal(
+            kind="free_to_keep",
+            source="epic",
+            platform="Epic Games Store",
+            key="epic:2:100:0",
+            title="Two",
+            discount_percent=100,
+            price="Free",
+            url="https://store.epicgames.com/en-US/p/two",
+        ),
     ]
     client = FakeClient(fail_after=1)
     env = {"DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/123/secret"}
@@ -176,7 +185,7 @@ def test_batches_of_one_record_a_partial_send(tmp_path):
     assert code == 1
     seen = load_state(state).seen
     assert "steam:1:100:0" in seen
-    assert "steam:2:100:0" not in seen
+    assert "epic:2:100:0" not in seen
     assert len(client.payloads) == 1
     assert client.pauses == [0]
 

@@ -1,0 +1,212 @@
+{
+  "data": {
+    "Storefront": {
+      "collectionLayout": {
+        "_title": "Top Sellers",
+        "collectionOffers": [
+          {
+            "title": "Cyberpunk 2077",
+            "id": "offer-cyberpunk",
+            "namespace": "ns-cyberpunk",
+            "offerType": "BASE_GAME",
+            "productSlug": "cyberpunk-2077",
+            "urlSlug": "cyberpunk-2077",
+            "tags": [{"id": "1", "name": "Action", "groupName": "genre"}],
+            "categories": [{"path": "games/edition/base"}, {"path": "games"}],
+            "offerMappings": [{"pageSlug": "cyberpunk-2077", "pageType": "productHome"}],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 1799,
+                "originalPrice": 5999,
+                "fmtPrice": {"originalPrice": "$59.99", "discountPrice": "$17.99"}
+              },
+              "lineOffers": [{"appliedRules": [{"id": "rule-1", "endDate": "2027-01-07T16:00:00.000Z"}]}]
+            },
+            "promotions": {
+              "promotionalOffers": [
+                {
+                  "promotionalOffers": [
+                    {
+                      "startDate": "2026-12-10T16:00:00.000Z",
+                      "endDate": "2027-01-07T16:00:00.000Z",
+                      "discountSetting": {"discountType": "PERCENTAGE", "discountPercentage": 30}
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "title": "Red Dead Redemption 2",
+            "id": "offer-rdr2",
+            "namespace": "ns-rdr2",
+            "offerType": "BASE_GAME",
+            "productSlug": "red-dead-redemption-2",
+            "urlSlug": "red-dead-redemption-2",
+            "tags": [{"id": "1", "name": "Action", "groupName": "genre"}],
+            "categories": [{"path": "games/edition/base"}, {"path": "games"}],
+            "offerMappings": [{"pageSlug": "red-dead-redemption-2", "pageType": "productHome"}],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 1499,
+                "originalPrice": 5999,
+                "fmtPrice": {"originalPrice": "$59.99", "discountPrice": "$14.99"}
+              },
+              "lineOffers": [{"appliedRules": [{"id": "rule-2", "endDate": "2027-01-07T16:00:00.000Z"}]}]
+            },
+            "promotions": {
+              "promotionalOffers": [
+                {
+                  "promotionalOffers": [
+                    {
+                      "startDate": "2026-12-10T16:00:00.000Z",
+                      "endDate": "2027-01-07T16:00:00.000Z",
+                      "discountSetting": {"discountType": "PERCENTAGE", "discountPercentage": 25}
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "title": "Demonic Mahjong",
+            "id": "offer-free",
+            "namespace": "ns-free",
+            "offerType": "BASE_GAME",
+            "productSlug": "demonic-mahjong",
+            "urlSlug": "demonic-mahjong",
+            "tags": [],
+            "categories": [{"path": "games/edition/base"}],
+            "offerMappings": [{"pageSlug": "demonic-mahjong-b2778d", "pageType": "productHome"}],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 0,
+                "originalPrice": 1699,
+                "fmtPrice": {"originalPrice": "$16.99", "discountPrice": "0"}
+              }
+            }
+          },
+          {
+            "title": "Shallow Cut",
+            "id": "offer-shallow",
+            "namespace": "ns-shallow",
+            "offerType": "BASE_GAME",
+            "urlSlug": "shallow-cut",
+            "tags": [],
+            "categories": [{"path": "games/edition/base"}],
+            "offerMappings": [{"pageSlug": "shallow-cut", "pageType": "productHome"}],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 3999,
+                "originalPrice": 4999,
+                "fmtPrice": {"originalPrice": "$49.99", "discountPrice": "$39.99"}
+              },
+              "lineOffers": [{"appliedRules": [{"endDate": "2027-01-07T16:00:00.000Z"}]}]
+            }
+          },
+          {
+            "title": "Cheap Indie",
+            "id": "offer-cheap",
+            "namespace": "ns-cheap",
+            "offerType": "BASE_GAME",
+            "urlSlug": "cheap-indie",
+            "tags": [],
+            "categories": [{"path": "games/edition/base"}],
+            "offerMappings": [{"pageSlug": "cheap-indie", "pageType": "productHome"}],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 199,
+                "originalPrice": 499,
+                "fmtPrice": {"originalPrice": "$4.99", "discountPrice": "$1.99"}
+              },
+              "lineOffers": [{"appliedRules": [{"endDate": "2027-01-07T16:00:00.000Z"}]}]
+            }
+          },
+          {
+            "title": "Cyberpunk 2077 Soundtrack",
+            "id": "offer-dlc",
+            "namespace": "ns-cyberpunk",
+            "offerType": "DLC",
+            "urlSlug": "cyberpunk-soundtrack",
+            "tags": [],
+            "categories": [{"path": "addons"}, {"path": "games"}],
+            "offerMappings": [{"pageSlug": "cyberpunk-soundtrack", "pageType": "productHome"}],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 499,
+                "originalPrice": 999,
+                "fmtPrice": {"originalPrice": "$9.99", "discountPrice": "$4.99"}
+              }
+            }
+          },
+          {
+            "title": "Mature Filler Pack",
+            "id": "offer-mature",
+            "namespace": "ns-mature",
+            "offerType": "BASE_GAME",
+            "urlSlug": "mature-filler",
+            "tags": [{"id": "9", "name": "Mature", "groupName": "feature"}],
+            "categories": [{"path": "games/edition/base"}],
+            "offerMappings": [{"pageSlug": "mature-filler", "pageType": "productHome"}],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 499,
+                "originalPrice": 1999,
+                "fmtPrice": {"originalPrice": "$19.99", "discountPrice": "$4.99"}
+              },
+              "lineOffers": [{"appliedRules": [{"endDate": "2027-01-07T16:00:00.000Z"}]}]
+            }
+          },
+          {
+            "title": "Hogwarts Legacy",
+            "id": "offer-hogwarts",
+            "namespace": "ns-hogwarts",
+            "offerType": "BASE_GAME",
+            "urlSlug": "hogwarts-legacy",
+            "tags": [{"id": "1", "name": "Action", "groupName": "genre"}],
+            "categories": [{"path": "games/edition/base"}],
+            "offerMappings": [{"pageSlug": "hogwarts-legacy", "pageType": "productHome"}],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 599,
+                "originalPrice": 5999,
+                "fmtPrice": {"originalPrice": "$59.99", "discountPrice": "$5.99"}
+              },
+              "lineOffers": [{"appliedRules": [{"endDate": "2027-01-07T16:00:00.000Z"}]}]
+            },
+            "promotions": {
+              "promotionalOffers": [
+                {
+                  "promotionalOffers": [
+                    {
+                      "startDate": "2026-12-10T16:00:00.000Z",
+                      "endDate": "2027-01-07T16:00:00.000Z"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "title": "Alan Wake 2",
+            "id": "offer-alan",
+            "namespace": "ns-alan",
+            "offerType": "BASE_GAME",
+            "urlSlug": "alan-wake-2",
+            "tags": [],
+            "categories": [{"path": "games/edition/base"}],
+            "offerMappings": [{"pageSlug": "alan-wake-2", "pageType": "productHome"}],
+            "price": {
+              "totalPrice": {
+                "discountPrice": 1499,
+                "originalPrice": 4999,
+                "fmtPrice": {"originalPrice": "$49.99", "discountPrice": "$14.99"}
+              },
+              "lineOffers": [{"appliedRules": [{"endDate": "2027-01-07T16:00:00.000Z"}]}]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

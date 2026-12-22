@@ -12,6 +12,7 @@ class HttpError(DealsError):
 class PartialDelivery(DealsError):
     """Some Discord messages were accepted before a later one failed."""
 
-    def __init__(self, sent_count: int, message: str):
+    def __init__(self, sent_count: int, message: str, sent_deals=None):
         super().__init__(message)
         self.sent_count = sent_count
+        self.sent_deals = list(sent_deals or [])

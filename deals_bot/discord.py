@@ -3,7 +3,7 @@
 import os
 
 from deals_bot.errors import DealsError, HttpError, PartialDelivery
-from deals_bot.format import message_payloads
+from deals_bot.format import alert_batches
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
 
@@ -58,19 +58,19 @@ def deliver(
     caller can remember those deals and avoid sending them again.
     """
 
-    payloads = message_payloads(deals, batch_size)
-    if not payloads:
+    batches = alert_batches(deals, batch_size)
+    if not batches:
         return 0
     url, headers = _destination(env if env is not None else os.environ)
-    sent = 0
+    sent_deals = []
     try:
-        for index, payload in enumerate(payloads):
+        for index, (payload, chunk) in enumerate(batches):
             client.post_json(url, payload, headers=headers)
-            sent += len(payload["embeds"])
-            if index != len(payloads) - 1:
+            sent_deals.extend(chunk)
+            if index != len(batches) - 1:
                 client.pause(pause_seconds)
     except (HttpError, DealsError) as exc:
-        if sent:
-            raise PartialDelivery(sent, str(exc)) from exc
+        if sent_deals:
+            raise PartialDelivery(len(sent_deals), str(exc), sent_deals) from exc
         raise
-    return sent
+    return len(sent_deals)

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-23T17:47:18Z",
+  "last_full_check": "2026-12-23T18:47:20Z",
   "seen": {
     "epic-deal:c4763f236d08423eb47b4c3008779c84:a7364ebfa54147f1b90f78a81c8093f7:70:2027-01-07T16:00:00Z": {
       "title": "Alan Wake 2",
@@ -102,6 +102,21 @@
       "title": "Resident Evil Requiem",
       "source": "steam",
       "seen_at": "2026-12-23T02:48:34Z"
+    },
+    "xbox-deal:9NB8Z7TGS7LB:60:2027-01-07T09:59:59Z": {
+      "title": "NBA 2K27 Standard Edition",
+      "source": "xbox",
+      "seen_at": "2026-12-23T18:48:22Z"
+    },
+    "xbox-deal:9NJ6F163VF8C:60:2027-01-07T09:59:59Z": {
+      "title": "EA SPORTS\u2122 Madden NFL 27",
+      "source": "xbox",
+      "seen_at": "2026-12-23T18:48:22Z"
+    },
+    "xbox-deal:9NNFX161JGRJ:60:2027-01-07T09:59:59Z": {
+      "title": "EA SPORTS FC\u2122 27 Standard Edition XBOX One & XBOX Series X|S",
+      "source": "xbox",
+      "seen_at": "2026-12-23T18:48:22Z"
     }
   },
   "messages": {
@@ -278,24 +293,64 @@
           "popularity": 6
         },
         {
-          "key": "steam-deal:1091500:1799085600",
-          "external_id": "1091500",
-          "title": "Cyberpunk 2077",
-          "platform": "Steam",
-          "source": "steam",
+          "key": "xbox-deal:9NB8Z7TGS7LB:60:2027-01-07T09:59:59Z",
+          "external_id": "9NB8Z7TGS7LB",
+          "title": "NBA 2K27 Standard Edition",
+          "platform": "Xbox",
+          "source": "xbox",
           "kind": "deal",
-          "price": "$17.99",
-          "original_price": "$59.99",
-          "discount_percent": 70,
-          "ends_at": "2027-01-04T18:00:00Z",
+          "price": "$27.99",
+          "original_price": "$69.99",
+          "discount_percent": 60,
+          "ends_at": "2027-01-07T09:59:59Z",
           "ends_label": null,
-          "url": "https://store.steampowered.com/app/1091500",
-          "blurb": "Steam deal.",
-          "original_price_cents": 5999,
-          "review_count": 410084,
-          "review_label": "Very Positive",
-          "percent_positive": 89,
-          "popularity": 13
+          "url": "https://www.xbox.com/en-US/games/store/nba-2k27-standard-edition/9NB8Z7TGS7LB",
+          "blurb": "Xbox Store deal.",
+          "original_price_cents": 6999,
+          "review_count": null,
+          "review_label": null,
+          "percent_positive": null,
+          "popularity": 1
+        },
+        {
+          "key": "xbox-deal:9NNFX161JGRJ:60:2027-01-07T09:59:59Z",
+          "external_id": "9NNFX161JGRJ",
+          "title": "EA SPORTS FC\u2122 27 Standard Edition XBOX One & XBOX Series X|S",
+          "platform": "Xbox",
+          "source": "xbox",
+          "kind": "deal",
+          "price": "$27.99",
+          "original_price": "$69.99",
+          "discount_percent": 60,
+          "ends_at": "2027-01-07T09:59:59Z",
+          "ends_label": null,
+          "url": "https://www.xbox.com/en-US/games/store/ea-sports-fc-27-standard-edition-xbox-one-xbox-series-x-s/9NNFX161JGRJ",
+          "blurb": "Xbox Store deal.",
+          "original_price_cents": 6999,
+          "review_count": null,
+          "review_label": null,
+          "percent_positive": null,
+          "popularity": 3
+        },
+        {
+          "key": "xbox-deal:9NJ6F163VF8C:60:2027-01-07T09:59:59Z",
+          "external_id": "9NJ6F163VF8C",
+          "title": "EA SPORTS\u2122 Madden NFL 27",
+          "platform": "Xbox",
+          "source": "xbox",
+          "kind": "deal",
+          "price": "$27.99",
+          "original_price": "$69.99",
+          "discount_percent": 60,
+          "ends_at": "2027-01-07T09:59:59Z",
+          "ends_label": null,
+          "url": "https://www.xbox.com/en-US/games/store/ea-sports-madden-nfl-27/9NJ6F163VF8C",
+          "blurb": "Xbox Store deal.",
+          "original_price_cents": 6999,
+          "review_count": null,
+          "review_label": null,
+          "percent_positive": null,
+          "popularity": 4
         },
         {
           "key": "steam-deal:3764200:1799085600",
@@ -312,10 +367,30 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 59686,
+          "review_count": 59690,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
-          "popularity": 14
+          "popularity": 12
+        },
+        {
+          "key": "steam-deal:1091500:1799085600",
+          "external_id": "1091500",
+          "title": "Cyberpunk 2077",
+          "platform": "Steam",
+          "source": "steam",
+          "kind": "deal",
+          "price": "$17.99",
+          "original_price": "$59.99",
+          "discount_percent": 70,
+          "ends_at": "2027-01-04T18:00:00Z",
+          "ends_label": null,
+          "url": "https://store.steampowered.com/app/1091500",
+          "blurb": "Steam deal.",
+          "original_price_cents": 5999,
+          "review_count": 410099,
+          "review_label": "Very Positive",
+          "percent_positive": 89,
+          "popularity": 13
         },
         {
           "key": "steam-deal:1174180:1799085600",
@@ -332,7 +407,7 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 333117,
+          "review_count": 333128,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 18
@@ -355,7 +430,7 @@
           "review_count": 70545,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 28
+          "popularity": 27
         },
         {
           "key": "steam-deal:3240220:1799085600",
@@ -372,10 +447,10 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 88617,
+          "review_count": 88620,
           "review_label": "Very Positive",
           "percent_positive": 82,
-          "popularity": 29
+          "popularity": 28
         }
       ],
       "paid_layout": 2

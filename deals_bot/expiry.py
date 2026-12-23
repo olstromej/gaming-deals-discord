@@ -20,6 +20,7 @@ from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
 from deals_bot.prices import price_to_cents
 from deals_bot.sources.epic import EPIC_GRAPHQL_URL
+from deals_bot.sources.playtests import live_playtest_state
 from deals_bot.sources.xbox import catalog_offer, parse_display_catalog
 from deals_bot.tracking import parse_time
 
@@ -193,6 +194,16 @@ def deal_has_ended(
         return True
     if deal.kind == "psplus":
         return False
+    if deal.kind == "playtest":
+        if client is None:
+            return False
+        live = live_playtest_state(client, deal.external_id or "")
+        if live is None:
+            return False
+        ends = live.get("ends_at")
+        if isinstance(ends, datetime) and now >= ends:
+            return True
+        return live.get("open") is False
     if client is None:
         return False
     try:
@@ -220,6 +231,8 @@ def _live_offer_ended(deal: Deal, live: dict, now: datetime) -> bool:
         if isinstance(current, int) and current > 0:
             return True
         return False
+    if deal.kind == "playtest":
+        return live.get("open") is False
     if live.get("on_sale") is False:
         return True
     if isinstance(current, int) and isinstance(posted, int) and current > posted:
@@ -228,6 +241,17 @@ def _live_offer_ended(deal: Deal, live: dict, now: datetime) -> bool:
 
 
 def _live_offer(deal: Deal, client: HttpClient, config: Config) -> dict | None:
+    if deal.kind == "playtest":
+        live = live_playtest_state(client, deal.external_id or "")
+        if live is None:
+            return None
+        return {
+            "price_cents": None,
+            "ends_at": live.get("ends_at"),
+            "free": False,
+            "on_sale": live.get("open") is True,
+            "open": live.get("open"),
+        }
     if deal.source == "steam":
         return _steam_offer(deal, client, config)
     if deal.source == "ps_store":

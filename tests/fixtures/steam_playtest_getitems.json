@@ -1,0 +1,58 @@
+{
+  "response": {
+    "store_items": [
+      {
+        "appid": 2638890,
+        "name": "Onimusha: Way of the Sword",
+        "success": 1,
+        "related_items": {
+          "playtests": [{"appid": 4196100, "is_open": true}]
+        },
+        "release": {
+          "is_coming_soon": false
+        },
+        "basic_info": {
+          "publishers": [{"name": "CAPCOM Co., Ltd."}]
+        }
+      },
+      {
+        "appid": 2411680,
+        "name": "Back 4 Blood 2",
+        "success": 1,
+        "related_items": {
+          "playtests": [{"appid": 5649780, "is_open": null}]
+        },
+        "release": {
+          "is_coming_soon": true,
+          "custom_release_date_message": "Coming soon"
+        },
+        "basic_info": {
+          "publishers": [{"name": "Warner Bros. Games"}]
+        }
+      },
+      {
+        "appid": 999001,
+        "name": "Placeholder",
+        "success": 1,
+        "related_items": {
+          "playtests": [{"appid": 999002, "is_open": true}]
+        }
+      },
+      {
+        "appid": 2593980,
+        "name": "Trainfort",
+        "success": 1,
+        "related_items": {
+          "playtests": [{"appid": 3563280, "is_open": true}]
+        },
+        "release": {
+          "is_coming_soon": true,
+          "custom_release_date_message": "To be announced"
+        },
+        "basic_info": {
+          "publishers": [{"name": "tinyBuild"}]
+        }
+      }
+    ]
+  }
+}

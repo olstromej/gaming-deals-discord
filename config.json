@@ -20,7 +20,8 @@
     "min_review_score": "very_positive",
     "min_percent_positive": 80,
     "min_review_count": 1000,
-    "max_deals": 5
+    "max_deals": 5,
+    "max_playtests": 8
   },
   "epic": {
     "max_deals": 3,

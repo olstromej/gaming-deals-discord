@@ -1,6 +1,6 @@
 # gaming-deals-discord
 
-Keeps two Discord messages up to date: **Free Loot** and **Top Deals**. A successful scan rebuilds each board from what is currently on offer and edits the tracked message in place. The channel does not collect a new post every time a deal appears.
+Keeps three Discord messages up to date: **Free Loot**, **Top Deals**, and **Steam Playtests**. A successful scan rebuilds each board from what is currently on offer and edits the tracked message in place. The channel does not collect a new post every time a deal or playtest appears. The permanent posts stay in that order.
 
 By default the boards show:
 
@@ -8,23 +8,25 @@ By default the boards show:
 - Epic Games Store games that are currently free to claim in the US
 - Steam or PlayStation Store games that are temporarily free to keep, when a store has one
 - a paid-deal roundup split by store: Steam Top Deals, PlayStation 5 Top Deals, Epic Top Deals, and Xbox Top Deals
+- a short Steam Playtests board of notable playtests that Steam currently marks open
 
-Set `enable_deals` to `false` (or `ENABLE_DEALS=false`) if the channel should only keep the Free Loot board.
+Set `enable_deals` to `false` (or `ENABLE_DEALS=false`) if the channel should skip the Top Deals board. Free Loot and Steam Playtests still update.
 
 The channel this is aimed at is mostly PS5 players. It runs on your machine or in GitHub Actions. It does not call an AI model, and every source it uses is public and keyless.
 
 ## What the boards show
 
-Every board uses the same compact list style. There are no cover-art images and no Platform/Price/Ends field grids. The first embed of each message is a banner image with no title, description, or color. Free Loot uses `assets/banner-free.png`. Top Deals uses `assets/banner-paid.png`. Each board stays in one message.
+Every board uses the same compact list style. There are no cover-art images and no Platform/Price/Ends field grids. The first embed of each message is a banner image with no title, description, or color. Free Loot uses `assets/banner-free.png`. Top Deals uses `assets/banner-paid.png`. Steam Playtests uses `assets/banner-playtests.png`. Each board stays in one message.
 
 The banner URLs are the raw GitHub files on `main`:
 
 - `https://raw.githubusercontent.com/olstromej/gaming-deals-discord/main/assets/banner-free.png`
 - `https://raw.githubusercontent.com/olstromej/gaming-deals-discord/main/assets/banner-paid.png`
+- `https://raw.githubusercontent.com/olstromej/gaming-deals-discord/main/assets/banner-playtests.png`
 
-Both URLs live in `deals_bot/format.py`.
+Those URLs live in `deals_bot/format.py`.
 
-Store headings are wrapped in the server's custom emojis, for example `<:reddot:1570533045914570853> Steam Top Deals <:star:1570533079636775105>`. The same pattern is used for PlayStation 5 Top Deals, Epic Top Deals, Xbox Top Deals, Epic Free Games, Steam Free Games, PlayStation Free Games, and the PlayStation Plus Essential month heading. If a heading has to be shortened, the emoji markup stays intact.
+Store headings are wrapped in the server's custom emojis, for example `<:reddot:1570533045914570853> Steam Top Deals <:star:1570533079636775105>`. The same pattern is used for PlayStation 5 Top Deals, Epic Top Deals, Xbox Top Deals, Epic Free Games, Steam Free Games, PlayStation Free Games, Steam Playtests, and the PlayStation Plus Essential month heading. If a heading has to be shortened, the emoji markup stays intact.
 
 Free-to-keep games go out as one color-coded embed per store:
 
@@ -46,6 +48,8 @@ Paid deals go out as **one Discord message** with up to four color-coded embeds,
 A store embed is omitted when that store has no qualifying paid deals. Each paid deal is a two-line entry with a clickable Markdown title link, the sale price, the original price, and the discount. The line under each paid game carries that deal's own end time in Eastern Time, for example `#9 Top Seller · Ends Jan 4, 2027 at 1:00 PM ET` or `Deals Rank #27 · Ends Jan 9, 2027 at 2:59 AM ET`. The Steam footer is just `Steam`, so the date is not repeated. PlayStation Store end times are not in the deals grid; the bot reads them from each selected product's store page. If a date cannot be read, it is left off and the deal still stays on the board. Free-game and PlayStation Plus posts keep their current end-date text.
 
 A deal that is still on offer and still a top pick stays on the board. Having been seen before does not hide it. A deal appears at most once on a board.
+
+Steam Playtests is **one embed** with the Steam blue side color (`#3c87c6`) and the heading `Steam Playtests`. Each playtest is a two-line entry with a clickable Markdown title link to the Steam store page, **Join the Playtest** or **Request Access**, and a metadata line with the access note, publisher or genre when known, the planned release window when Steam provides one, and the end date. End times stay in Eastern Time (`America/New_York`). When the developers have not posted an end date, the line says `No end date posted`. The board lists at most 8 playtests (`steam.max_playtests`).
 
 If a board has nothing on offer, the message stays. It keeps its banner and one short line: `Nothing is on offer right now.` The bot does not delete that message, so a later refill can edit the same post.
 
@@ -175,6 +179,20 @@ Xbox games are ranked by Game Deals position, then discount, and capped by `xbox
 
 If the Xbox lookup fails, the run logs that, keeps Xbox's still-valid paid deals already on the board, and still updates Steam, PlayStation, and Epic.
 
+### Steam playtests
+
+Open Steam playtests use public, keyless endpoints. The bot first reads Steam's Playtests category (`category1=989`) on the global top sellers, popular wishlist, and popular coming soon charts. Each candidate is confirmed on Steam before it is listed:
+
+- `IStoreBrowseService/GetItems` must show a related playtest with `is_open` true
+- the parent game's store page must still include `playtests: [{"appid": ..., "is_open": 1}]`
+- the store page must show **Join the Playtest** or **Request Access**
+
+Closed, placeholder, adult-only, and unverified rows are left out. Instant-join titles and games with current Steam traction are preferred by taking the popularity charts first, then capping the board at 8.
+
+If those Steam searches fail, the bot falls back to the public steamplaytests.com list at `https://steamplaytests.com/api/playtests` and still verifies every candidate on Steam. If the playtests lookup fails, the run logs that, keeps previously posted playtests that are still open, and still updates Free Loot and Top Deals.
+
+A playtest comes off the board when Steam no longer marks it open, or when a posted end date has passed.
+
 Not covered, because there is no stable public source wired up for them:
 
 - PlayStation Plus Extra and Premium catalog additions, other than ignoring those blog posts
@@ -237,6 +255,7 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `steam.min_percent_positive` | `80` | Minimum share of positive Steam reviews. |
 | `steam.min_review_count` | `1000` | Minimum Steam review count for a paid deal. |
 | `steam.max_deals` | `5` | Most Steam games on the Top Deals board. |
+| `steam.max_playtests` | `8` | Most open Steam playtests on the Steam Playtests board. |
 | `playstation.max_deals` | `3` | Most PlayStation Store paid deals on the Top Deals board. |
 | `epic.max_deals` | `3` | Most Epic Games Store paid deals on the Top Deals board. |
 | `epic.min_discount_percent` | `40` | Minimum Epic discount when deals are on. |
@@ -260,7 +279,7 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `playstation.ps5_only` | `true` | Skip PS4-only store deals. |
 | `playstation.classifications` | full game, bundle, premium edition | Product types that can appear. |
 
-Environment variables override the file: `ENABLE_DEALS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `STEAM_MIN_DISCOUNT_PERCENT`, `STEAM_MIN_ORIGINAL_PRICE`, `STEAM_MIN_PERCENT_POSITIVE`, `STEAM_MIN_REVIEW_COUNT`, `STEAM_MAX_DEALS`, `STEAM_TOPSELLER_ROWS`, `PS_MAX_DEALS`, `EPIC_MAX_DEALS`, `EPIC_MIN_DISCOUNT_PERCENT`, `EPIC_MIN_ORIGINAL_PRICE`, `EPIC_MAX_TOPSELLER_RANK`, `XBOX_MAX_DEALS`, `XBOX_MIN_DISCOUNT_PERCENT`, `XBOX_MIN_ORIGINAL_PRICE`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`.
+Environment variables override the file: `ENABLE_DEALS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `STEAM_MIN_DISCOUNT_PERCENT`, `STEAM_MIN_ORIGINAL_PRICE`, `STEAM_MIN_PERCENT_POSITIVE`, `STEAM_MIN_REVIEW_COUNT`, `STEAM_MAX_DEALS`, `STEAM_MAX_PLAYTESTS`, `STEAM_TOPSELLER_ROWS`, `PS_MAX_DEALS`, `EPIC_MAX_DEALS`, `EPIC_MIN_DISCOUNT_PERCENT`, `EPIC_MIN_ORIGINAL_PRICE`, `EPIC_MAX_TOPSELLER_RANK`, `XBOX_MAX_DEALS`, `XBOX_MIN_DISCOUNT_PERCENT`, `XBOX_MIN_ORIGINAL_PRICE`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`.
 
 An item is "the same" as one already recorded when the platform id, the discount, and (for Steam) the sale end timestamp match. A deeper discount, or a Steam sale with a new end time, is a different offer. An Epic giveaway is the same when the offer id and the claim window match. A paid Epic offer is the same when the offer id, discount, and sale end time match.
 
@@ -273,7 +292,7 @@ The live Free Loot and Top Deals messages already tracked on `main` are reused:
 - Free Loot `1584765726319972493`
 - Top Deals `1584765736151416935`
 
-The first run after this change edits those two messages. No manual state edit is required.
+The first run after this change edits those two messages and posts the Steam Playtests board once, then keeps editing that new message. No manual state edit is required.
 
 On every scheduled run, before a full scan, the bot checks those tracked messages and takes ended deals off. Cleanup also runs when the full scan is skipped. An edit does not send a new notification.
 
@@ -336,7 +355,7 @@ A full store scan still happens about every 6 hours. The time of the last succes
 1. Add the repository secret `DISCORD_WEBHOOK_URL` (or `DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID`).
 2. On the Actions tab, run **Deal alerts** once with the mode set to **seed**. That commits `state/seen.json` and posts nothing.
 3. The two live posts are already tracked in `state/seen.json`. If they ever need to be adopted again, run **Deal alerts** with mode **adopt** and `message_ids` set to `1584765726319972493,1584765736151416935`.
-4. Later scheduled attempts clean up ended deals on every start. About every 6 hours they also scan the stores, edit the two boards, and commit the updated state file.
+4. Later scheduled attempts clean up ended deals on every start. About every 6 hours they also scan the stores, edit the three boards, and commit the updated state file.
 
 Until that seed has been committed, the scheduled run exits on purpose and posts nothing. Existing `state/seen.json` files without `last_full_check` still load. The next successful full check writes that field. No reseed is required.
 
@@ -355,4 +374,4 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, a PlayStation Store deals page, Epic Games Store promotions, the Epic Top Sellers chart, Xbox Game Deals, and Xbox DisplayCatalog products). They cover parsing, the discount cutoff, Discord embed formatting, Eastern Time sale ends, PlayStation Store 403 retries, Epic giveaway windows, Epic paid-deal selection, Xbox paid-deal selection, Steam overlap, store failures that must not blank a board, in-place board edits, unchanged boards that make no Discord request, empty boards that refill the same message, 404 recreation, 5xx/timeout/429 failures that must not create a second post, Discord size limits, migration from the current `state/seen.json`, message cleanup, PlayStation Plus cutoff timing, PS5 product-page checks, adopt, webhook-token redaction, hourly scheduled attempts, skipped scans after a recent success, and retries after a failed check. They do not call the network.
+Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, Steam playtest search and store pages, the steamplaytests.com list, the PlayStation Blog RSS feed, a PlayStation Store deals page, Epic Games Store promotions, the Epic Top Sellers chart, Xbox Game Deals, and Xbox DisplayCatalog products). They cover parsing, the discount cutoff, Discord embed formatting, Eastern Time sale ends, PlayStation Store 403 retries, Epic giveaway windows, Epic paid-deal selection, Xbox paid-deal selection, Steam overlap, Steam playtest open-state checks, playtest end dates, store failures that must not blank a board, in-place board edits, unchanged boards that make no Discord request, empty boards that refill the same message, 404 recreation, 5xx/timeout/429 failures that must not create a second post, Discord size limits, migration from the current `state/seen.json`, message cleanup, PlayStation Plus cutoff timing, PS5 product-page checks, adopt, webhook-token redaction, hourly scheduled attempts, skipped scans after a recent success, and retries after a failed check. They do not call the network.

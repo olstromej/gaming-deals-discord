@@ -10,6 +10,7 @@ from deals_bot.adopt import adopt_messages
 from deals_bot.boards import (
     BOARD_FREE,
     BOARD_PAID,
+    BOARD_PLAYTESTS,
     deals_for_board,
     describe_board_plan,
     merge_failed_sources,
@@ -23,7 +24,7 @@ from deals_bot.discord import parse_message_ids
 from deals_bot.errors import DealsError
 from deals_bot.expiry import psplus_window_end
 from deals_bot.filtering import choose_alerts
-from deals_bot.format import render_alerts, render_roundup
+from deals_bot.format import render_alerts, render_playtests, render_roundup
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
 from deals_bot.schedule import format_eastern, full_check_due
@@ -46,6 +47,7 @@ def _counts(deals: list[Deal]) -> dict[str, int]:
         "epic_free": 0,
         "epic_deals": 0,
         "xbox_deals": 0,
+        "steam_playtests": 0,
     }
     for deal in deals:
         if deal.kind == "psplus":
@@ -62,6 +64,8 @@ def _counts(deals: list[Deal]) -> dict[str, int]:
             counts["epic_deals"] += 1
         elif deal.source == "xbox":
             counts["xbox_deals"] += 1
+        elif deal.kind == "playtest":
+            counts["steam_playtests"] += 1
         elif deal.source == "steam":
             counts["steam_deals"] += 1
     return counts
@@ -87,12 +91,13 @@ def _summary(chosen: list[Deal], *, deals_enabled: bool) -> str:
         lines.append(f"PlayStation Store notable deals: {picked['ps_store']}")
         lines.append(f"Epic Games Store notable deals: {picked['epic_deals']}")
         lines.append(f"Xbox Store notable deals: {picked['xbox_deals']}")
+    lines.append(f"Steam playtests: {picked['steam_playtests']}")
     return "\n".join(lines)
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Keep the Free Loot and Top Deals Discord boards up to date."
+        description="Keep the Free Loot, Top Deals, and Steam Playtests Discord boards up to date."
     )
     parser.add_argument(
         "--dry-run",
@@ -152,10 +157,13 @@ def _known_offer_ended(deal: Deal, now: datetime) -> bool:
     return now >= ends.astimezone(timezone.utc)
 
 
-def _board_deals(deals: list[Deal], *, enable_deals: bool) -> tuple[list[Deal], list[Deal]]:
-    free = [deal for deal in deals if deal.kind != "deal"]
+def _board_deals(
+    deals: list[Deal], *, enable_deals: bool
+) -> tuple[list[Deal], list[Deal], list[Deal]]:
+    playtests = [deal for deal in deals if deal.kind == "playtest"]
+    free = [deal for deal in deals if deal.kind not in {"deal", "playtest"}]
     paid = [deal for deal in deals if deal.kind == "deal"] if enable_deals else []
-    return free, paid
+    return free, paid, playtests
 
 
 def run(
@@ -238,6 +246,7 @@ def run(
         scan.failed,
         free_board=deals_for_board(state, chosen_boards.get(BOARD_FREE)),
         paid_board=deals_for_board(state, chosen_boards.get(BOARD_PAID)),
+        playtests_board=deals_for_board(state, chosen_boards.get(BOARD_PLAYTESTS)),
         now=now,
         client=client,
         config=config,
@@ -262,7 +271,9 @@ def run(
         return 0
 
     merged = [deal for deal in merged if not _known_offer_ended(deal, now)]
-    free_board, paid_board = _board_deals(merged, enable_deals=config.enable_deals)
+    free_board, paid_board, playtests_board = _board_deals(
+        merged, enable_deals=config.enable_deals
+    )
 
     if args.dry_run:
         print("Dry run. Nothing will be posted and the seen-state will not change.")
@@ -303,6 +314,19 @@ def run(
             print(describe_board_plan(BOARD_PAID, paid_action, paid_board))
             print()
             print(render_roundup(paid_board) or "Nothing is on offer right now.")
+        playtests_action = sync_board(
+            state,
+            BOARD_PLAYTESTS,
+            playtests_board,
+            client=client,
+            env=env,
+            posted_at=_now(),
+            dry_run=True,
+        )
+        print()
+        print(describe_board_plan(BOARD_PLAYTESTS, playtests_action, playtests_board))
+        print()
+        print(render_playtests(playtests_board) or "Nothing is on offer right now.")
         return 0
 
     if not state.seeded:
@@ -336,15 +360,32 @@ def run(
             posted_at=stamp,
         )
         save_state(state_path, state)
+    if paid_result in {"edited", "posted"} or (
+        paid_result == "skipped" and free_result in {"edited", "posted"}
+    ):
+        client.pause(config.discord_pause_seconds)
+    playtests_result = sync_board(
+        state,
+        BOARD_PLAYTESTS,
+        playtests_board,
+        client=client,
+        env=env,
+        posted_at=stamp,
+    )
+    save_state(state_path, state)
 
-    boards_ok = free_result != "failed" and paid_result != "failed"
+    boards_ok = (
+        free_result != "failed"
+        and paid_result != "failed"
+        and playtests_result != "failed"
+    )
     if boards_ok:
         state.mark(merged, stamp)
     if scan.complete and boards_ok:
         state.last_full_check = now
     save_state(state_path, state)
 
-    if free_result == "failed" or paid_result == "failed":
+    if free_result == "failed" or paid_result == "failed" or playtests_result == "failed":
         print("One or more boards could not be updated.", file=sys.stderr)
         return 1
     if scan.failed:
@@ -355,7 +396,8 @@ def run(
         return 0
     print(
         "Updated boards: "
-        f"Free Loot {free_result}, Top Deals {paid_result}."
+        f"Free Loot {free_result}, Top Deals {paid_result}, "
+        f"Steam Playtests {playtests_result}."
     )
     return 0
 

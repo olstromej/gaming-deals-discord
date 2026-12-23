@@ -240,6 +240,7 @@ def test_epic_failure_does_not_drop_steam_or_playstation_alerts(monkeypatch, cap
     monkeypatch.setattr("deals_bot.collect.fetch_epic", boom)
     monkeypatch.setattr("deals_bot.collect.fetch_epic_deals", boom)
     monkeypatch.setattr("deals_bot.collect.fetch_xbox_deals", lambda client, config: [])
+    monkeypatch.setattr("deals_bot.collect.fetch_steam_playtests", lambda client, config: [])
     deals = collect_deals(Config(), client=None)
     assert [deal.title for deal in deals] == [
         "Steam Keep",

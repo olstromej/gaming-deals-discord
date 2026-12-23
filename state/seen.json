@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-23T22:47:19Z",
+  "last_full_check": "2026-12-23T23:47:21Z",
   "seen": {
     "epic-deal:b0cd075465c44f87be3b505ac04a2e46:331226ba7c944720baa99103cb1fe80c:50:2027-01-07T16:00:00Z": {
       "title": "Grand Theft Auto V Enhanced",
@@ -392,7 +392,7 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 59699,
+          "review_count": 59700,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
           "popularity": 12
@@ -412,7 +412,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 410128,
+          "review_count": 410141,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 13
@@ -432,7 +432,7 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 333170,
+          "review_count": 333183,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 19
@@ -452,30 +452,30 @@
           "url": "https://store.steampowered.com/app/1771300",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 70552,
+          "review_count": 70553,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 28
         },
         {
-          "key": "steam-deal:227300:1799085600",
-          "external_id": "227300",
-          "title": "Euro Truck Simulator 2",
+          "key": "steam-deal:252490:1799085600",
+          "external_id": "252490",
+          "title": "Rust",
           "platform": "Steam",
           "source": "steam",
           "kind": "deal",
-          "price": "$4.99",
-          "original_price": "$19.99",
-          "discount_percent": 75,
+          "price": "$19.99",
+          "original_price": "$39.99",
+          "discount_percent": 50,
           "ends_at": "2027-01-04T18:00:00Z",
           "ends_label": null,
-          "url": "https://store.steampowered.com/app/227300",
+          "url": "https://store.steampowered.com/app/252490",
           "blurb": "Steam deal.",
-          "original_price_cents": 1999,
-          "review_count": 149304,
-          "review_label": "Overwhelmingly Positive",
-          "percent_positive": 97,
-          "popularity": 30
+          "original_price_cents": 3999,
+          "review_count": 537736,
+          "review_label": "Very Positive",
+          "percent_positive": 86,
+          "popularity": 31
         }
       ],
       "paid_layout": 2

@@ -12,6 +12,7 @@ from deals_bot.collect import (
     PSPLUS,
     STEAM_DEALS,
     STEAM_FREE,
+    XBOX_DEALS,
 )
 from deals_bot.config import Config
 from deals_bot.discord import edit_message, is_missing_message, post_payload
@@ -102,6 +103,8 @@ def source_matches(deal: Deal, source: str) -> bool:
         return deal.kind == "free_to_keep" and deal.source == "epic"
     if source == EPIC_DEALS:
         return deal.kind == "deal" and deal.source == "epic"
+    if source == XBOX_DEALS:
+        return deal.kind == "deal" and deal.source == "xbox"
     return False
 
 
@@ -125,7 +128,7 @@ def merge_failed_sources(
         return list(chosen)
     kept: list[Deal] = []
     for source in failed:
-        pool = paid_board if source in {STEAM_DEALS, EPIC_DEALS} else free_board
+        pool = paid_board if source in {STEAM_DEALS, EPIC_DEALS, XBOX_DEALS} else free_board
         if source == PS_STORE:
             pool = free_board + paid_board
         for deal in pool:

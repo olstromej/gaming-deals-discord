@@ -7,7 +7,7 @@ By default the boards show:
 - the monthly PlayStation Plus Essential lineup
 - Epic Games Store games that are currently free to claim in the US
 - Steam or PlayStation Store games that are temporarily free to keep, when a store has one
-- a paid-deal roundup split by store: Steam Top Deals, PlayStation 5 Top Deals, and Epic Top Deals
+- a paid-deal roundup split by store: Steam Top Deals, PlayStation 5 Top Deals, Epic Top Deals, and Xbox Top Deals
 
 Set `enable_deals` to `false` (or `ENABLE_DEALS=false`) if the channel should only keep the Free Loot board.
 
@@ -24,7 +24,7 @@ The banner URLs are the raw GitHub files on `main`:
 
 Both URLs live in `deals_bot/format.py`.
 
-Store headings are wrapped in the server's custom emojis, for example `<:reddot:1570533045914570853> Steam Top Deals <:star:1570533079636775105>`. The same pattern is used for PlayStation 5 Top Deals, Epic Top Deals, Epic Free Games, Steam Free Games, PlayStation Free Games, and the PlayStation Plus Essential month heading. If a heading has to be shortened, the emoji markup stays intact.
+Store headings are wrapped in the server's custom emojis, for example `<:reddot:1570533045914570853> Steam Top Deals <:star:1570533079636775105>`. The same pattern is used for PlayStation 5 Top Deals, Epic Top Deals, Xbox Top Deals, Epic Free Games, Steam Free Games, PlayStation Free Games, and the PlayStation Plus Essential month heading. If a heading has to be shortened, the emoji markup stays intact.
 
 Free-to-keep games go out as one color-coded embed per store:
 
@@ -36,11 +36,12 @@ Each free game is a two-line entry with a clickable Markdown title link, **Free*
 
 Each PlayStation Plus Essential month is still **one embed**, titled like `PlayStation Plus Essential — December 2026` and wrapped in the same emoji heading. The side color is `#d22314`. The embed title links to the PlayStation Blog post. Each game is its own entry with the platforms on the line beneath. The feed has no per-game store URLs, so the game titles are not linked. The claim window stays in the footer. When Free Loot includes both, PlayStation Plus comes before Epic Free Games.
 
-Paid deals go out as **one Discord message** with up to three color-coded embeds, in this order:
+Paid deals go out as **one Discord message** with up to four color-coded embeds, in this order:
 
 - **Steam Top Deals** (`#3c87c6`)
 - **PlayStation 5 Top Deals** (`#d22314`)
 - **Epic Top Deals** (`#ede1c1`)
+- **Xbox Top Deals** (`#107c10`)
 
 A store embed is omitted when that store has no qualifying paid deals. Each paid deal is a two-line entry with a clickable Markdown title link, the sale price, the original price, and the discount. The line under each paid game carries that deal's own end time in Eastern Time, for example `#9 Top Seller · Ends Jan 4, 2027 at 1:00 PM ET` or `Deals Rank #27 · Ends Jan 9, 2027 at 2:59 AM ET`. The Steam footer is just `Steam`, so the date is not repeated. PlayStation Store end times are not in the deals grid; the bot reads them from each selected product's store page. If a date cannot be read, it is left off and the deal still stays on the board. Free-game and PlayStation Plus posts keep their current end-date text.
 
@@ -119,7 +120,7 @@ The grid does not include when a discount ends.
 
 ### Steam deals
 
-Paid deals are on by default. Set `enable_deals` to `false`, or set `ENABLE_DEALS=false`, for a channel that only wants free games. The paid-deal board is separate from Free Loot. The roundup lists at most 5 Steam base games, 3 PlayStation Store deals, and 3 Epic Games Store deals. A Steam game is included only when all of these hold:
+Paid deals are on by default. Set `enable_deals` to `false`, or set `ENABLE_DEALS=false`, for a channel that only wants free games. The paid-deal board is separate from Free Loot. The roundup lists at most 5 Steam base games, 3 PlayStation Store deals, 3 Epic Games Store deals, and 3 Xbox Store deals. A Steam game is included only when all of these hold:
 
 - 40% off or more (`steam.min_discount_percent`)
 - regular price at least $10 (`steam.min_original_price`), so a game whose everyday price is under $10 is skipped
@@ -151,6 +152,28 @@ Epic games are ranked by Top Sellers position, then discount, and capped by `epi
 Epic's promotional `discountPercentage` is the share still charged, not the percent off, so the discount is computed from the US sale price and original price.
 
 If the paid Epic chart fails, the run logs that, keeps Epic's still-valid paid deals already on the board, and still updates Steam and PlayStation.
+
+### Xbox Store deals
+
+Paid Xbox deals use the same `enable_deals` flag. They come from the public US Xbox Game Deals page, with no login or API key:
+
+`https://www.xbox.com/en-US/games/browse/DynamicChannel.GameDeals`
+
+Each listed product is confirmed against Microsoft's public DisplayCatalog API:
+
+`https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=...&market=US&languages=en-US`
+
+A paid Xbox game is included only when all of these hold:
+
+- it is a full game on Xbox One or Xbox Series X|S
+- 40% off or more (`xbox.min_discount_percent`)
+- regular price at least $10 (`xbox.min_original_price`)
+- DisplayCatalog still shows a paid US sale with a real end date
+- it is not DLC, an add-on, virtual currency, a season pass, or other filler
+
+Xbox games are ranked by Game Deals position, then discount, and capped by `xbox.max_deals` (default 3). Each deal links to its US Xbox Store product page. The sale end comes from DisplayCatalog and is shown in Eastern Time. Each paid Xbox offer is remembered by product id, discount, and sale end time.
+
+If the Xbox lookup fails, the run logs that, keeps Xbox's still-valid paid deals already on the board, and still updates Steam, PlayStation, and Epic.
 
 Not covered, because there is no stable public source wired up for them:
 
@@ -219,6 +242,9 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `epic.min_discount_percent` | `40` | Minimum Epic discount when deals are on. |
 | `epic.min_original_price` | `10` | Skip Epic deals whose regular price is under this many dollars. |
 | `epic.max_topseller_rank` | `100` | Paid Epic deals must appear this high on Epic's Top Sellers chart. `0` turns the rank gate off. |
+| `xbox.max_deals` | `3` | Most Xbox Store paid deals on the Top Deals board. |
+| `xbox.min_discount_percent` | `40` | Minimum Xbox discount when deals are on. |
+| `xbox.min_original_price` | `10` | Skip Xbox deals whose regular price is under this many dollars. |
 | `playstation.max_bestseller_rank` | `200` | Paid PS Store deals must be at least this high in the current best-seller list. `0` turns the rank gate off. |
 | `state_path` | `state/seen.json` | Where seen items and board message ids are stored. |
 | `request_pause_seconds` | `0.2` | Pause between store pages. |
@@ -234,7 +260,7 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `playstation.ps5_only` | `true` | Skip PS4-only store deals. |
 | `playstation.classifications` | full game, bundle, premium edition | Product types that can appear. |
 
-Environment variables override the file: `ENABLE_DEALS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `STEAM_MIN_DISCOUNT_PERCENT`, `STEAM_MIN_ORIGINAL_PRICE`, `STEAM_MIN_PERCENT_POSITIVE`, `STEAM_MIN_REVIEW_COUNT`, `STEAM_MAX_DEALS`, `STEAM_TOPSELLER_ROWS`, `PS_MAX_DEALS`, `EPIC_MAX_DEALS`, `EPIC_MIN_DISCOUNT_PERCENT`, `EPIC_MIN_ORIGINAL_PRICE`, `EPIC_MAX_TOPSELLER_RANK`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`.
+Environment variables override the file: `ENABLE_DEALS`, `MIN_DISCOUNT_PERCENT`, `MIN_ORIGINAL_PRICE`, `MAX_DEALS_PER_PLATFORM`, `STEAM_MIN_DISCOUNT_PERCENT`, `STEAM_MIN_ORIGINAL_PRICE`, `STEAM_MIN_PERCENT_POSITIVE`, `STEAM_MIN_REVIEW_COUNT`, `STEAM_MAX_DEALS`, `STEAM_TOPSELLER_ROWS`, `PS_MAX_DEALS`, `EPIC_MAX_DEALS`, `EPIC_MIN_DISCOUNT_PERCENT`, `EPIC_MIN_ORIGINAL_PRICE`, `EPIC_MAX_TOPSELLER_RANK`, `XBOX_MAX_DEALS`, `XBOX_MIN_DISCOUNT_PERCENT`, `XBOX_MIN_ORIGINAL_PRICE`, `MIN_STEAM_REVIEW_SCORE`, `MIN_METACRITIC`, `PS_MAX_BESTSELLER_RANK`, `STATE_PATH`, `DEALS_CONFIG`. Flags override those: `--min-discount`, `--min-price`, `--max-deals`, `--state`, `--config`.
 
 An item is "the same" as one already recorded when the platform id, the discount, and (for Steam) the sale end timestamp match. A deeper discount, or a Steam sale with a new end time, is a different offer. An Epic giveaway is the same when the offer id and the claim window match. A paid Epic offer is the same when the offer id, discount, and sale end time match.
 
@@ -255,13 +281,14 @@ A deal is removed when its known end time has passed:
 
 - Steam sales, using the stored sale end
 - Epic free games and Epic paid deals, using the stored window
+- Xbox paid deals, using the stored sale end
 - PlayStation Plus monthly games, using the blog window in the embed footer
 
 The PlayStation Plus blog gives dates only, such as `Tuesday, December 1 to Monday January 4`, with no hour and no time zone. This bot does not convert that label into a timestamp when it posts. The US store keeps those games claimable until 9:00 AM Pacific on the next calendar day (5:00 PM UTC while Pacific is on standard time). December 2026's games stay up through that cutoff on January 5, 2027. Cleanup waits until then so the month is not removed on the announced last day.
 
 PlayStation 5 Store deals have no end time in the All Deals grid. For those, cleanup opens that product's US store page and reads the purchase offer: the store's `offerAvailability` end time and the current price. If the offer has ended, or the price is no longer the posted price or better, the deal comes off the message. Leaving the bot's top picks, rank, or filters does not count as ended.
 
-Steam and Epic offers are also checked on that specific product when the known end is still in the future, so a sale that ends early or whose price got worse can come down. A failed request, an empty response, a rate limit, or a missing product leaves the deal up until a later run.
+Steam, Epic, and Xbox offers are also checked on that specific product when the known end is still in the future, so a sale that ends early or whose price got worse can come down. A failed request, an empty response, a rate limit, or a missing product leaves the deal up until a later run.
 
 Ended deals are removed by editing the message in place. Remaining deals keep the same look, order, wording, and prices. A store section with no deals left is dropped. If no deals remain, the board keeps its banner and the empty line.
 
@@ -328,4 +355,4 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, a PlayStation Store deals page, Epic Games Store promotions, and the Epic Top Sellers chart). They cover parsing, the discount cutoff, Discord embed formatting, Eastern Time sale ends, PlayStation Store 403 retries, Epic giveaway windows, Epic paid-deal selection, Steam overlap, store failures that must not blank a board, in-place board edits, unchanged boards that make no Discord request, empty boards that refill the same message, 404 recreation, 5xx/timeout/429 failures that must not create a second post, Discord size limits, migration from the current `state/seen.json`, message cleanup, PlayStation Plus cutoff timing, PS5 product-page checks, adopt, webhook-token redaction, hourly scheduled attempts, skipped scans after a recent success, and retries after a failed check. They do not call the network.
+Tests use saved responses under `tests/fixtures/` (Steam search HTML, a Steam query page, the PlayStation Blog RSS feed, a PlayStation Store deals page, Epic Games Store promotions, the Epic Top Sellers chart, Xbox Game Deals, and Xbox DisplayCatalog products). They cover parsing, the discount cutoff, Discord embed formatting, Eastern Time sale ends, PlayStation Store 403 retries, Epic giveaway windows, Epic paid-deal selection, Xbox paid-deal selection, Steam overlap, store failures that must not blank a board, in-place board edits, unchanged boards that make no Discord request, empty boards that refill the same message, 404 recreation, 5xx/timeout/429 failures that must not create a second post, Discord size limits, migration from the current `state/seen.json`, message cleanup, PlayStation Plus cutoff timing, PS5 product-page checks, adopt, webhook-token redaction, hourly scheduled attempts, skipped scans after a recent success, and retries after a failed check. They do not call the network.

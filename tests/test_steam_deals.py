@@ -90,6 +90,9 @@ def test_whole_dollar_minimum_is_ten_dollars_not_ten_cents(tmp_path):
     assert loaded.min_steam_review_count == 1000
     assert loaded.steam_max_deals == 5
     assert loaded.ps_max_deals == 3
+    assert loaded.xbox_max_deals == 3
+    assert loaded.xbox_min_discount_percent == 40
+    assert loaded.xbox_min_original_price_cents == 1000
     assert not hasattr(loaded, "deals_interval_hours")
 
 

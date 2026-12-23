@@ -28,6 +28,11 @@
     "min_original_price": 10,
     "max_topseller_rank": 100
   },
+  "xbox": {
+    "max_deals": 3,
+    "min_discount_percent": 40,
+    "min_original_price": 10
+  },
   "playstation": {
     "locale": "en-us",
     "deals_category_id": "3f772501-f6f8-49b7-abac-874a88ca4897",

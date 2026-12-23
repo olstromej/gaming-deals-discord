@@ -10,6 +10,7 @@ from deals_bot.models import Deal
 from deals_bot.sources.epic import fetch_epic, fetch_epic_deals
 from deals_bot.sources.playstation import fetch_ps_deals, fetch_psplus
 from deals_bot.sources.steam import fetch_steam_deals, fetch_steam_free
+from deals_bot.sources.xbox import fetch_xbox_deals
 
 STEAM_FREE = "steam_free"
 STEAM_DEALS = "steam_deals"
@@ -17,6 +18,7 @@ PSPLUS = "psplus"
 PS_STORE = "ps_store"
 EPIC_FREE = "epic_free"
 EPIC_DEALS = "epic_deals"
+XBOX_DEALS = "xbox_deals"
 
 SOURCE_LABELS = {
     STEAM_FREE: "Steam free-to-keep games",
@@ -25,6 +27,7 @@ SOURCE_LABELS = {
     PS_STORE: "PlayStation Store deals",
     EPIC_FREE: "Epic Games Store free games",
     EPIC_DEALS: "Epic Games Store paid deals",
+    XBOX_DEALS: "Xbox Store paid deals",
 }
 
 
@@ -74,4 +77,5 @@ def collect_deals(config: Config, client: HttpClient) -> ScanResult:
     take(EPIC_FREE, fetch_epic)
     if config.enable_deals:
         take(EPIC_DEALS, fetch_epic_deals)
+        take(XBOX_DEALS, fetch_xbox_deals)
     return ScanResult(deals, failed)

@@ -277,6 +277,7 @@ def test_failed_lookup_is_not_treated_as_an_empty_store(monkeypatch):
     monkeypatch.setattr("deals_bot.collect.fetch_psplus", lambda client, config: [])
     monkeypatch.setattr("deals_bot.collect.fetch_ps_deals", lambda client, config: [])
     monkeypatch.setattr("deals_bot.collect.fetch_epic", lambda client, config: [])
+    monkeypatch.setattr("deals_bot.collect.fetch_xbox_deals", lambda client, config: [])
 
     def boom(client, config):
         raise DealsError("Epic Games Store top sellers chart was missing")

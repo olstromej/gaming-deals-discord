@@ -10,6 +10,7 @@ ALLOWED_MENTIONS = {"parse": []}
 STEAM_COLOR = 0x3C87C6
 PLAYSTATION_COLOR = 0xD22314
 EPIC_COLOR = 0xEDE1C1
+XBOX_COLOR = 0x107C10
 PSPLUS_COLOR = 0xD22314
 
 REDDOT_EMOJI = "<:reddot:1570533045914570853>"
@@ -186,6 +187,15 @@ def epic_paid_metadata_line(deal: Deal, *, include_end: bool = True) -> str:
     return " · ".join(parts)
 
 
+def xbox_paid_metadata_line(deal: Deal, *, include_end: bool = True) -> str:
+    parts: list[str] = []
+    if deal.popularity is not None:
+        parts.append(f"#{deal.popularity} Game Deal")
+    if include_end and deal.ends_at is not None:
+        parts.append(f"Ends {format_sale_end_eastern(deal.ends_at)}")
+    return " · ".join(parts)
+
+
 def _shared_end(deals: list[Deal]):
     """Return the common sale end when every deal has the same timestamp."""
 
@@ -260,6 +270,24 @@ def epic_top_deals_embed(deals: list[Deal]) -> dict:
     )
 
 
+def xbox_top_deals_embed(deals: list[Deal]) -> dict:
+    """Color-coded Xbox paid-deal embed for the paid-deals roundup."""
+
+    blocks = [
+        _deal_block(
+            paid_deal_headline(deal),
+            xbox_paid_metadata_line(deal, include_end=True),
+        )
+        for deal in deals
+    ]
+    return _paid_embed(
+        title=store_heading("Xbox Top Deals"),
+        description="\n\n".join(blocks),
+        color=XBOX_COLOR,
+        footer="Xbox Store US",
+    )
+
+
 def _paid_embed(*, title: str, description: str, color: int, footer: str) -> dict:
     return {
         "title": truncate_heading(title),
@@ -296,6 +324,7 @@ def paid_roundup_embeds(deals: list[Deal]) -> list[dict]:
         deal for deal in deals if deal.kind == "deal" and deal.source == "ps_store"
     ]
     epic = [deal for deal in deals if deal.kind == "deal" and deal.source == "epic"]
+    xbox = [deal for deal in deals if deal.kind == "deal" and deal.source == "xbox"]
     embeds: list[dict] = []
     if steam:
         embeds.append(steam_top_deals_embed(steam))
@@ -303,6 +332,8 @@ def paid_roundup_embeds(deals: list[Deal]) -> list[dict]:
         embeds.append(playstation_top_deals_embed(playstation))
     if epic:
         embeds.append(epic_top_deals_embed(epic))
+    if xbox:
+        embeds.append(xbox_top_deals_embed(xbox))
     return embeds
 
 
@@ -549,7 +580,13 @@ def _drop_lowest_ranked(deals: list[Deal], *, paid: bool) -> list[Deal]:
         ranked = sorted(
             deals,
             key=lambda deal: (
-                0 if deal.source == "steam" else 1 if deal.source == "ps_store" else 2,
+                0
+                if deal.source == "steam"
+                else 1
+                if deal.source == "ps_store"
+                else 2
+                if deal.source == "epic"
+                else 3,
                 deal.popularity if deal.popularity is not None else 10**9,
                 -(deal.review_count or 0),
                 -(deal.discount_percent or 0),

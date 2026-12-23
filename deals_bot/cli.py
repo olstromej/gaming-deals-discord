@@ -45,6 +45,7 @@ def _counts(deals: list[Deal]) -> dict[str, int]:
         "ps_store": 0,
         "epic_free": 0,
         "epic_deals": 0,
+        "xbox_deals": 0,
     }
     for deal in deals:
         if deal.kind == "psplus":
@@ -59,6 +60,8 @@ def _counts(deals: list[Deal]) -> dict[str, int]:
             counts["ps_store"] += 1
         elif deal.source == "epic":
             counts["epic_deals"] += 1
+        elif deal.source == "xbox":
+            counts["xbox_deals"] += 1
         elif deal.source == "steam":
             counts["steam_deals"] += 1
     return counts
@@ -83,6 +86,7 @@ def _summary(chosen: list[Deal], *, deals_enabled: bool) -> str:
         lines.append(f"Steam notable deals: {picked['steam_deals']}")
         lines.append(f"PlayStation Store notable deals: {picked['ps_store']}")
         lines.append(f"Epic Games Store notable deals: {picked['epic_deals']}")
+        lines.append(f"Xbox Store notable deals: {picked['xbox_deals']}")
     return "\n".join(lines)
 
 

@@ -1,0 +1,376 @@
+{
+  "channelId": "BROWSE_CHANNELID=DYNAMICCHANNEL.GAMEDEALS_FILTERS=",
+  "products": [
+    {
+      "productId": "9NB8Z7TGS7LB"
+    },
+    {
+      "productId": "9NXP44L49SHJ"
+    },
+    {
+      "productId": "9NNFX161JGRJ"
+    },
+    {
+      "productId": "9NJ6F163VF8C"
+    },
+    {
+      "productId": "9PG7MTR0MVP9"
+    },
+    {
+      "productId": "9P36PB4N42GW"
+    },
+    {
+      "productId": "9MW10GX140N1"
+    },
+    {
+      "productId": "BPCL0TXCGJ1W"
+    },
+    {
+      "productId": "9NWB32QGRKK5"
+    },
+    {
+      "productId": "9MVXMVT8ZKWC"
+    },
+    {
+      "productId": "9NMKF7LPVX44"
+    },
+    {
+      "productId": "9NMFWR0NRLZS"
+    },
+    {
+      "productId": "BX3M8L83BBRW"
+    },
+    {
+      "productId": "C5FN9WF5Z4LH"
+    }
+  ],
+  "productSummaries": {
+    "9NB8Z7TGS7LB": {
+      "availableOn": [
+        "PC",
+        "XboxSeriesX"
+      ],
+      "productFamily": "Games",
+      "productId": "9NB8Z7TGS7LB",
+      "productKind": "Game",
+      "title": "NBA 2K27 Standard Edition",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0010",
+            "availabilityId": "9P1VNFZ7JCJQ",
+            "discountPercentage": 60.00857,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 27.99,
+            "msrp": 69.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "9NXP44L49SHJ": {
+      "availableOn": [
+        "PC"
+      ],
+      "productFamily": "Games",
+      "productId": "9NXP44L49SHJ",
+      "productKind": "Game",
+      "title": "Minecraft: Java & Bedrock Edition for PC",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0010",
+            "availabilityId": "9T06G1C42TN5",
+            "discountPercentage": 25.008337,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 22.49,
+            "msrp": 29.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "9NNFX161JGRJ": {
+      "availableOn": [
+        "XboxOne",
+        "XboxSeriesX"
+      ],
+      "productFamily": "Games",
+      "productId": "9NNFX161JGRJ",
+      "productKind": "Game",
+      "title": "EA SPORTS FC\u2122 27 Standard Edition XBOX One & XBOX Series X|S",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0010",
+            "availabilityId": "B4T3HLJ40PPN",
+            "discountPercentage": 60.00857,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 27.99,
+            "msrp": 69.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "9NJ6F163VF8C": {
+      "availableOn": [
+        "XboxSeriesX"
+      ],
+      "productFamily": "Games",
+      "productId": "9NJ6F163VF8C",
+      "productKind": "Game",
+      "title": "EA SPORTS\u2122 Madden NFL 27",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0010",
+            "availabilityId": "9S5ZHRQ420XN",
+            "discountPercentage": 60.00857,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 27.99,
+            "msrp": 69.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "9PG7MTR0MVP9": {
+      "availableOn": [
+        "XboxOne",
+        "XboxSeriesX"
+      ],
+      "productFamily": "Games",
+      "productId": "9PG7MTR0MVP9",
+      "productKind": "Game",
+      "title": "Tomb Raider: Definitive Survivor Trilogy",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0010",
+            "availabilityId": "9WGDVQ630GZ4",
+            "discountPercentage": 80.01601,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 9.99,
+            "msrp": 49.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "9P36PB4N42GW": {
+      "availableOn": [
+        "XboxOne",
+        "XboxSeriesX",
+        "XCloud"
+      ],
+      "productFamily": "Games",
+      "productId": "9P36PB4N42GW",
+      "productKind": "Game",
+      "title": "Call of Duty\u00ae: Modern Warfare\u00ae 4",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0010",
+            "availabilityId": "9NN4JCP560BM",
+            "discountPercentage": 30.004286,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 48.99,
+            "msrp": 69.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "9MW10GX140N1": {
+      "availableOn": [
+        "PC",
+        "XboxOne",
+        "XboxSeriesX"
+      ],
+      "productFamily": "Games",
+      "productId": "9MW10GX140N1",
+      "productKind": "Game",
+      "title": "Hogwarts Legacy: Digital Deluxe Edition",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0010",
+            "availabilityId": "B4JZJKVGWWG0",
+            "discountPercentage": 90.01125,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 7.99,
+            "msrp": 79.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "BPCL0TXCGJ1W": {
+      "availableOn": [
+        "XboxOne",
+        "XboxSeriesX",
+        "XCloud"
+      ],
+      "productFamily": "Games",
+      "productId": "BPCL0TXCGJ1W",
+      "productKind": "Game",
+      "title": "Dying Light 2: Stay Human - Reloaded Edition",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0001",
+            "availabilityId": "9TFW5WFVT464",
+            "discountPercentage": 90.015,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 5.99,
+            "msrp": 59.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "9NWB32QGRKK5": {
+      "availableOn": [
+        "XboxOne",
+        "XboxSeriesX"
+      ],
+      "productFamily": "Games",
+      "productId": "9NWB32QGRKK5",
+      "productKind": "Game",
+      "title": "EA SPORTS FC\u2122 27 Ultimate Edition XBOX One & XBOX Series X|S",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0010",
+            "availabilityId": "B1ZDFHSSG630",
+            "discountPercentage": 60.006,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 39.99,
+            "msrp": 99.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "9MVXMVT8ZKWC": {
+      "availableOn": [
+        "XboxOne",
+        "XboxSeriesX"
+      ],
+      "productFamily": "Games",
+      "productId": "9MVXMVT8ZKWC",
+      "productKind": "Game",
+      "title": "Minecraft",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0010",
+            "availabilityId": "9SSQSTZ66CHB",
+            "discountPercentage": 25.012506,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 14.99,
+            "msrp": 19.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "9NMKF7LPVX44": {
+      "availableOn": [
+        "XboxSeriesX",
+        "PC",
+        "XCloud",
+        "Handheld"
+      ],
+      "productFamily": "Games",
+      "productId": "9NMKF7LPVX44",
+      "productKind": "Game",
+      "title": "PEAK",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0010",
+            "availabilityId": "B40TWZJCFBMV",
+            "discountPercentage": 20.02002,
+            "endDateUtc": "12/29/2026 09:59:59",
+            "listPrice": 7.99,
+            "msrp": 9.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "9NMFWR0NRLZS": {
+      "availableOn": [
+        "XboxSeriesX"
+      ],
+      "productFamily": "Games",
+      "productId": "9NMFWR0NRLZS",
+      "productKind": "Game",
+      "title": "Resident Evil Requiem",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0010",
+            "availabilityId": "9Z2T0D0N99VK",
+            "discountPercentage": 40.005714,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 41.99,
+            "msrp": 69.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "BX3M8L83BBRW": {
+      "availableOn": [
+        "XboxOne",
+        "XboxSeriesX",
+        "PC",
+        "XCloud",
+        "Handheld"
+      ],
+      "productFamily": "Games",
+      "productId": "BX3M8L83BBRW",
+      "productKind": "Game",
+      "title": "Cyberpunk 2077",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0001",
+            "availabilityId": "9WCF6V8GDS86",
+            "discountPercentage": 70.011665,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 17.99,
+            "msrp": 59.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    },
+    "C5FN9WF5Z4LH": {
+      "availableOn": [
+        "XboxOne",
+        "XboxSeriesX"
+      ],
+      "productFamily": "Games",
+      "productId": "C5FN9WF5Z4LH",
+      "productKind": "Game",
+      "title": "Space Invaders: IG",
+      "specificPrices": {
+        "purchaseable": [
+          {
+            "skuId": "0001",
+            "availabilityId": "9WVSQM6GQ2SR",
+            "discountPercentage": 85.08508,
+            "endDateUtc": "01/07/2027 09:59:59",
+            "listPrice": 1.49,
+            "msrp": 9.99,
+            "currency": "USD"
+          }
+        ]
+      }
+    }
+  }
+}

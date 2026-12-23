@@ -254,6 +254,55 @@ def epic_deal_funnel(
     return picked, notes
 
 
+def xbox_deal_funnel(deals: list[Deal], config: Config) -> tuple[list[Deal], list[str]]:
+    """Keep notable Xbox Game Deals and cap the roundup."""
+
+    current = [deal for deal in deals if deal.kind == "deal" and deal.source == "xbox"]
+    notes = [
+        "Xbox deal filter "
+        f"({_dollars(config.xbox_min_original_price_cents)} minimum, "
+        f"{config.xbox_min_discount_percent}%+):"
+    ]
+    notes.append(f"  {len(current):5d}  Game Deals rows scanned")
+
+    def cut(label: str, predicate) -> None:
+        nonlocal current
+        kept = [deal for deal in current if predicate(deal)]
+        removed = len(current) - len(kept)
+        current = kept
+        notes.append(f"  {len(current):5d}  after {label} ({removed} removed)")
+
+    cut("keeping base games only", lambda deal: deal.base_game)
+    cut(
+        f"discount at least {config.xbox_min_discount_percent}%",
+        lambda deal: (deal.discount_percent or 0) >= config.xbox_min_discount_percent
+        and (deal.discount_percent or 0) < 100,
+    )
+    cut(
+        f"regular price at least {_dollars(config.xbox_min_original_price_cents)}",
+        lambda deal: (_original_cents(deal) or 0) >= config.xbox_min_original_price_cents,
+    )
+    ranked = sorted(
+        current,
+        key=lambda deal: (
+            deal.popularity if deal.popularity is not None else 10**9,
+            -(deal.discount_percent or 0),
+            deal.title.casefold(),
+            deal.key,
+        ),
+    )
+    if config.xbox_max_deals > 0:
+        picked = ranked[: config.xbox_max_deals]
+    else:
+        picked = ranked
+    notes.append(
+        f"  {len(picked):5d}  selected, ranked by Xbox Game Deals position, then discount "
+        f"(cap {config.xbox_max_deals if config.xbox_max_deals > 0 else len(ranked)}, "
+        f"{len(ranked) - len(picked)} left out)"
+    )
+    return picked, notes
+
+
 def choose_alerts(deals: list[Deal], config: Config) -> AlertSelection:
     """Keep free games and PS Plus months. Paid deals only when enable_deals is on."""
 
@@ -282,6 +331,9 @@ def choose_alerts(deals: list[Deal], config: Config) -> AlertSelection:
         epic_picked, epic_notes = epic_deal_funnel(deals, config, steam_picked)
         picked.extend(epic_picked)
         notes.extend(epic_notes)
+        xbox_picked, xbox_notes = xbox_deal_funnel(deals, config)
+        picked.extend(xbox_picked)
+        notes.extend(xbox_notes)
     else:
         notes = ["Paid Steam deal alerts are off (enable_deals is false)."]
     return AlertSelection(_order(always + picked), notes)
@@ -297,8 +349,10 @@ def _order(deals: list[Deal]) -> list[Deal]:
             group = 2
         elif deal.source == "epic" and deal.kind == "deal":
             group = 3
-        else:
+        elif deal.source == "xbox" and deal.kind == "deal":
             group = 4
+        else:
+            group = 5
         if deal.source == "steam" and deal.kind == "deal":
             secondary = (
                 deal.popularity if deal.popularity is not None else 10**9,
@@ -312,6 +366,12 @@ def _order(deals: list[Deal]) -> list[Deal]:
                 0,
             )
         elif deal.source == "epic" and deal.kind == "deal":
+            secondary = (
+                deal.popularity if deal.popularity is not None else 10**9,
+                -(deal.discount_percent or 0),
+                0,
+            )
+        elif deal.source == "xbox" and deal.kind == "deal":
             secondary = (
                 deal.popularity if deal.popularity is not None else 10**9,
                 -(deal.discount_percent or 0),

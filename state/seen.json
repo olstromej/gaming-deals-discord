@@ -124,26 +124,6 @@
           "review_label": null,
           "percent_positive": null,
           "popularity": null
-        },
-        {
-          "key": "epic:d5241c76f178492ea1540fce45616757:b2472cbf4aba450cb3b11381e23636a8:2026-12-22T16:00:00Z:2026-12-23T16:00:00Z",
-          "external_id": "d5241c76f178492ea1540fce45616757:b2472cbf4aba450cb3b11381e23636a8",
-          "title": "Dungeon Clawler",
-          "platform": "Epic Games Store",
-          "source": "epic",
-          "kind": "free_to_keep",
-          "price": "Free",
-          "original_price": null,
-          "discount_percent": 100,
-          "ends_at": "2026-12-23T16:00:00Z",
-          "ends_label": null,
-          "url": "https://store.epicgames.com/en-US/p/dungeon-clawler-e9f16f",
-          "blurb": "Temporarily free to keep on the Epic Games Store.",
-          "original_price_cents": null,
-          "review_count": null,
-          "review_label": null,
-          "percent_positive": null,
-          "popularity": null
         }
       ]
     },

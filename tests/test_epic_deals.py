@@ -199,6 +199,7 @@ def test_paid_epic_failure_does_not_drop_steam_or_playstation_alerts(monkeypatch
     monkeypatch.setattr("deals_bot.collect.fetch_ps_deals", lambda client, config: [playstation])
     monkeypatch.setattr("deals_bot.collect.fetch_epic", lambda client, config: [])
     monkeypatch.setattr("deals_bot.collect.fetch_xbox_deals", lambda client, config: [])
+    monkeypatch.setattr("deals_bot.collect.fetch_steam_playtests", lambda client, config: [])
 
     def boom(client, config):
         raise DealsError("Epic Games Store top sellers chart was missing")

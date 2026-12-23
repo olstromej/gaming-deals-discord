@@ -7,7 +7,13 @@ from datetime import datetime, timezone
 
 from deals_bot.discord import get_message, parse_message_ids
 from deals_bot.errors import DealsError
-from deals_bot.format import inner_heading
+from deals_bot.format import (
+    JOIN_PLAYTEST,
+    NOTHING_ON_OFFER,
+    PLAYTESTS_VIEW_ALL,
+    REQUEST_ACCESS,
+    inner_heading,
+)
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
 from deals_bot.schedule import format_sale_end_eastern
@@ -25,6 +31,9 @@ _FREE = re.compile(
     r"^(?P<link>\[(?:\\.|[^\]])+\]\([^)]+\)) — \*\*Free\*\*"
     r"(?: ~~(?P<original>[^~]+)~~)?"
     r" `-100%`\s*$"
+)
+_PLAYTEST = re.compile(
+    r"^(?P<link>\[(?:\\.|[^\]])+\]\([^)]+\)) — \*\*(?P<access>Join the Playtest|Request Access)\*\*\s*$"
 )
 _STEAM_APP = re.compile(r"store\.steampowered\.com/app/(\d+)")
 _PS_PRODUCT = re.compile(r"store\.playstation\.com/[^/]+/product/([^/?#]+)")
@@ -104,13 +113,23 @@ def match_message(payload: dict, state: State) -> list[Deal]:
     if not isinstance(embeds, list) or not embeds:
         raise DealsError("Discord message has no embeds to match")
     deals: list[Deal] = []
+    empty = False
     for embed in embeds:
         if not isinstance(embed, dict):
             continue
         if _is_banner(embed):
             continue
-        deals.extend(_deals_from_embed(embed, state))
-    if not deals:
+        description = str(embed.get("description") or "").strip()
+        if description == NOTHING_ON_OFFER and not embed.get("title"):
+            empty = True
+            continue
+        found = _deals_from_embed(embed, state)
+        heading = inner_heading(str(embed.get("title") or ""))
+        if not found and (heading == "Steam Playtests" or heading.endswith("Playtests")):
+            empty = True
+            continue
+        deals.extend(found)
+    if not deals and not empty:
         raise DealsError("Discord message had a banner but no deals to match")
     return deals
 
@@ -130,6 +149,8 @@ def _deals_from_embed(embed: dict, state: State) -> list[Deal]:
         footer = str(embed["footer"].get("text") or "")
     if heading.startswith("PlayStation Plus Essential"):
         return [_match_psplus(heading, description, footer, embed, state)]
+    if heading == "Steam Playtests" or heading.endswith("Playtests"):
+        return _playtests_from_embed(description, state)
     blocks = [block.strip() for block in description.split("\n\n") if block.strip()]
     if not blocks:
         raise DealsError(f"Embed {heading or '(untitled)'} has no deal lines")
@@ -188,6 +209,65 @@ def _match_psplus(heading: str, description: str, footer: str, embed: dict, stat
         url=str(embed.get("url") or ""),
         image_url=None,
         blurb="\n".join(blurb_lines),
+    )
+
+
+def _playtests_from_embed(description: str, state: State) -> list[Deal]:
+    blocks = [block.strip() for block in description.split("\n\n") if block.strip()]
+    deals = []
+    saw_empty = False
+    for block in blocks:
+        if block == PLAYTESTS_VIEW_ALL or block.startswith("View all playtests:"):
+            continue
+        if block == NOTHING_ON_OFFER:
+            saw_empty = True
+            continue
+        deals.append(_match_playtest_block(block, state))
+    if not deals and not saw_empty and not blocks:
+        raise DealsError("Steam Playtests embed has no playtest lines")
+    return deals
+
+
+def _match_playtest_block(block: str, state: State) -> Deal:
+    lines = [line for line in block.splitlines() if line.strip()]
+    if not lines:
+        raise DealsError("Empty playtest block")
+    headline = lines[0].strip()
+    metadata = lines[1].strip() if len(lines) > 1 else ""
+    parsed = _PLAYTEST.match(headline)
+    if parsed is None:
+        raise DealsError(f"Could not parse playtest line: {headline}")
+    link = _LINK.search(parsed.group("link"))
+    if link is None:
+        raise DealsError("Playtest line has no store link")
+    title = _unescape(link.group("title"))
+    url = link.group("url")
+    steam = _STEAM_APP.search(url)
+    if steam is None:
+        raise DealsError(f"Playtest line for {title!r} has no Steam app id")
+    appid = steam.group(1)
+    key = f"steam-playtest:{appid}"
+    seen = state.seen.get(key) or {}
+    access = parsed.group("access")
+    ends_at = _parse_ends(metadata)
+    ends_label = None if ends_at is not None else (
+        "No end date posted" if "No end date posted" in metadata else None
+    )
+    return Deal(
+        key=key,
+        external_id=appid,
+        title=seen.get("title") or title,
+        platform="Steam",
+        source="steam",
+        kind="playtest",
+        price=access if access in {JOIN_PLAYTEST, REQUEST_ACCESS} else JOIN_PLAYTEST,
+        original_price=None,
+        discount_percent=None,
+        ends_at=ends_at,
+        ends_label=ends_label,
+        url=url,
+        image_url=None,
+        blurb=metadata,
     )
 
 

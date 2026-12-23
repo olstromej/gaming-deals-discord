@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "run refreshes the Free Loot and Top Deals boards; seed records current deals without posting; adopt tracks existing messages"
+        description: "run refreshes the Free Loot, Top Deals, and Steam Playtests boards; seed records current deals without posting; adopt tracks existing messages"
         required: true
         default: run
         type: choice

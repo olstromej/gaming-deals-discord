@@ -7,7 +7,13 @@ from pathlib import Path
 
 from deals_bot.cli import run
 from deals_bot.collect import STEAM_DEALS, ScanResult
-from deals_bot.format import BANNER_FREE_URL, BANNER_PAID_URL, NOTHING_ON_OFFER, board_payload
+from deals_bot.format import (
+    BANNER_FREE_URL,
+    BANNER_PAID_URL,
+    BANNER_PLAYTESTS_URL,
+    NOTHING_ON_OFFER,
+    board_payload,
+)
 from deals_bot.state import load_state
 from deals_bot.tracking import deal_from_snapshot, track_message
 from tests.conftest import make_deal
@@ -58,7 +64,11 @@ def test_full_scan_edits_tracked_boards_in_place(tmp_path):
         discount_percent=75,
     )
     assert run(["--state", str(state)], ENV, client, lambda config, client: [psplus, replacement]) == 0
-    assert _discord_posts(client) == []
+    posted = _discord_posts(client)
+    assert posted
+    assert all(
+        payload["embeds"][0]["image"]["url"] == BANNER_PLAYTESTS_URL for payload in posted
+    )
     assert client.deletes == []
     edited_ids = [message_id for message_id, _payload in client.edits]
     assert FREE_ID in edited_ids or PAID_ID in edited_ids
@@ -67,7 +77,9 @@ def test_full_scan_edits_tracked_boards_in_place(tmp_path):
     loaded = load_state(state)
     assert loaded.boards["free"] == FREE_ID
     assert loaded.boards["paid"] == PAID_ID
-    assert set(loaded.messages) == {FREE_ID, PAID_ID}
+    assert loaded.boards["playtests"]
+    assert FREE_ID in loaded.messages
+    assert PAID_ID in loaded.messages
 
 
 def test_unchanged_content_makes_no_discord_request(tmp_path):
@@ -117,10 +129,10 @@ def test_new_deal_replaces_an_ended_one_on_the_same_message(tmp_path):
     )
     assert "Cyberpunk 2077" in descriptions
     assert "Red Dead Redemption 2" not in descriptions
-    assert all(message_id == PAID_ID or True for message_id, _payload in client.edits)
-    assert _discord_posts(client) == [] or all(
-        payload["embeds"][0]["image"]["url"] == BANNER_FREE_URL for payload in _discord_posts(client)
-    )
+    posted_banners = {
+        payload["embeds"][0]["image"]["url"] for payload in _discord_posts(client)
+    }
+    assert posted_banners <= {BANNER_FREE_URL, BANNER_PLAYTESTS_URL}
 
 
 def test_previously_seen_active_deals_stay_on_the_board(tmp_path):
@@ -278,6 +290,7 @@ def test_failed_lookup_is_not_treated_as_an_empty_store(monkeypatch):
     monkeypatch.setattr("deals_bot.collect.fetch_ps_deals", lambda client, config: [])
     monkeypatch.setattr("deals_bot.collect.fetch_epic", lambda client, config: [])
     monkeypatch.setattr("deals_bot.collect.fetch_xbox_deals", lambda client, config: [])
+    monkeypatch.setattr("deals_bot.collect.fetch_steam_playtests", lambda client, config: [])
 
     def boom(client, config):
         raise DealsError("Epic Games Store top sellers chart was missing")
@@ -307,7 +320,12 @@ def test_migration_from_current_seen_state_reuses_live_messages(tmp_path):
     assert loaded.boards["paid"] == PAID_ID
     assert FREE_ID in loaded.messages
     assert PAID_ID in loaded.messages
-    assert _discord_posts(client) == []
+    posted = _discord_posts(client)
+    assert posted
+    assert all(
+        payload["embeds"][0]["image"]["url"] == BANNER_PLAYTESTS_URL for payload in posted
+    )
+    assert loaded.boards["playtests"]
     assert client.deletes == []
     edited = {message_id for message_id, _payload in client.edits}
     assert edited <= {FREE_ID, PAID_ID}

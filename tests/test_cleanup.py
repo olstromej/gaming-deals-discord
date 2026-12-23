@@ -485,9 +485,15 @@ def test_cleanup_error_does_not_include_the_webhook_token(tmp_path, capsys):
     assert "super-secret-token" not in combined
     assert WEBHOOK not in combined
     assert PAID_ID in load_state(state).messages
-    assert client.payloads == [] or all(
-        payload["embeds"][0]["image"]["url"] == BANNER_FREE_URL for payload in client.payloads
-    )
+    posted_banners = {
+        payload["embeds"][0]["image"]["url"]
+        for payload in client.payloads
+        if payload.get("embeds")
+    }
+    assert posted_banners <= {
+        BANNER_FREE_URL,
+        "https://raw.githubusercontent.com/olstromej/gaming-deals-discord/main/assets/banner-playtests.png",
+    }
 
 
 def test_cleanup_failure_does_not_block_new_posts(tmp_path):

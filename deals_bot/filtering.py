@@ -306,7 +306,7 @@ def xbox_deal_funnel(deals: list[Deal], config: Config) -> tuple[list[Deal], lis
 def choose_alerts(deals: list[Deal], config: Config) -> AlertSelection:
     """Keep free games and PS Plus months. Paid deals only when enable_deals is on."""
 
-    always = [deal for deal in deals if deal.kind in {"free_to_keep", "psplus"}]
+    always = [deal for deal in deals if deal.kind in {"free_to_keep", "psplus", "playtest"}]
     picked: list[Deal] = []
     notes: list[str] = []
     if config.enable_deals:
@@ -345,6 +345,8 @@ def _order(deals: list[Deal]) -> list[Deal]:
             group = 0
         elif deal.kind == "free_to_keep":
             group = 1
+        elif deal.kind == "playtest":
+            group = 6
         elif deal.source == "ps_store":
             group = 2
         elif deal.source == "epic" and deal.kind == "deal":
@@ -375,6 +377,12 @@ def _order(deals: list[Deal]) -> list[Deal]:
             secondary = (
                 deal.popularity if deal.popularity is not None else 10**9,
                 -(deal.discount_percent or 0),
+                0,
+            )
+        elif deal.kind == "playtest":
+            secondary = (
+                deal.popularity if deal.popularity is not None else 10**9,
+                0,
                 0,
             )
         else:

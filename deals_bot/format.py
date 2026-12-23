@@ -25,6 +25,19 @@ BANNER_FREE_URL = (
 BANNER_PAID_URL = (
     "https://raw.githubusercontent.com/olstromej/gaming-deals-discord/main/assets/banner-paid.png"
 )
+BANNER_PLAYTESTS_URL = (
+    "https://raw.githubusercontent.com/olstromej/gaming-deals-discord/main/assets/banner-playtests.png"
+)
+NO_PLAYTEST_END = "No end date posted"
+JOIN_PLAYTEST = "Join the Playtest"
+REQUEST_ACCESS = "Request Access"
+STEAM_PLAYTESTS_CATALOG_URL = "https://store.steampowered.com/search/?category1=989"
+STEAMPLAYTESTS_URL = "https://steamplaytests.com/"
+PLAYTESTS_VIEW_ALL = (
+    "View all playtests: "
+    f"[Steam]({STEAM_PLAYTESTS_CATALOG_URL}) · "
+    f"[SteamPlaytests]({STEAMPLAYTESTS_URL})"
+)
 
 # Discord embed limits. Stay under them even if a title is unusually long.
 EMBED_TITLE_LIMIT = 256
@@ -185,6 +198,42 @@ def epic_paid_metadata_line(deal: Deal, *, include_end: bool = True) -> str:
     if include_end and deal.ends_at is not None:
         parts.append(f"Ends {format_sale_end_eastern(deal.ends_at)}")
     return " · ".join(parts)
+
+
+def playtest_headline(deal: Deal) -> str:
+    access = deal.price or JOIN_PLAYTEST
+    return f"{markdown_title_link(deal.title, deal.url)} — **{access}**"
+
+
+def playtest_metadata_line(deal: Deal) -> str:
+    if deal.blurb:
+        return deal.blurb
+    parts: list[str] = []
+    if deal.price == JOIN_PLAYTEST:
+        parts.append("Instant access")
+    elif deal.price == REQUEST_ACCESS:
+        parts.append("Request access")
+    if deal.ends_at is not None:
+        parts.append(f"Ends {format_sale_end_eastern(deal.ends_at)}")
+    else:
+        parts.append(deal.ends_label or NO_PLAYTEST_END)
+    return " · ".join(parts)
+
+
+def playtests_embed(deals: list[Deal]) -> dict:
+    """Color-coded Steam playtest embed for the permanent playtests board."""
+
+    blocks = [
+        _deal_block(playtest_headline(deal), playtest_metadata_line(deal))
+        for deal in deals
+    ]
+    body = "\n\n".join(blocks) if blocks else NOTHING_ON_OFFER
+    return _paid_embed(
+        title=store_heading("Steam Playtests"),
+        description=f"{body}\n\n{PLAYTESTS_VIEW_ALL}",
+        color=STEAM_COLOR,
+        footer="Steam",
+    )
 
 
 def xbox_paid_metadata_line(deal: Deal, *, include_end: bool = True) -> str:
@@ -573,9 +622,20 @@ def _canonical_payload(payload: dict) -> dict:
     }
 
 
-def _drop_lowest_ranked(deals: list[Deal], *, paid: bool) -> list[Deal]:
+def _drop_lowest_ranked(deals: list[Deal], *, paid: bool, playtests: bool = False) -> list[Deal]:
     if not deals:
         return []
+    if playtests:
+        ranked = sorted(
+            deals,
+            key=lambda deal: (
+                deal.popularity if deal.popularity is not None else 10**9,
+                deal.title.casefold(),
+                deal.key,
+            ),
+        )
+        drop = ranked[-1]
+        return [deal for deal in deals if deal.key != drop.key]
     if paid:
         ranked = sorted(
             deals,
@@ -604,6 +664,7 @@ def _drop_lowest_ranked(deals: list[Deal], *, paid: bool) -> list[Deal]:
 
 
 def _build_free_payload(deals: list[Deal], banner_url: str | None) -> dict:
+    deals = [deal for deal in deals if deal.kind != "playtest"]
     if not deals:
         return empty_board_payload(banner_url or BANNER_FREE_URL)
     items = _free_items(deals)
@@ -631,48 +692,93 @@ def _build_paid_payload(deals: list[Deal], banner_url: str | None) -> dict:
     return payload
 
 
+def _build_playtests_payload(deals: list[Deal], banner_url: str | None) -> dict:
+    playtests = [deal for deal in deals if deal.kind == "playtest"]
+    embeds = [playtests_embed(playtests)]
+    payload = {
+        "embeds": embeds,
+        "allowed_mentions": dict(ALLOWED_MENTIONS),
+    }
+    if banner_url:
+        payload["embeds"] = [banner_embed(banner_url), *embeds]
+    return payload
+
+
+def _board_kind(*, paid: bool, banner_url: str | None, board: str | None) -> str:
+    if board:
+        return board
+    if paid:
+        return "paid"
+    if banner_url and "banner-playtests" in banner_url:
+        return "playtests"
+    if banner_url and "banner-paid" in banner_url:
+        return "paid"
+    return "free"
+
+
 def fit_board(
     deals: list[Deal],
     *,
-    paid: bool,
+    paid: bool = False,
     banner_url: str | None = None,
+    board: str | None = None,
 ) -> tuple[dict, list[Deal]]:
     """Build one board message, dropping the lowest-ranked deals if needed."""
 
     remaining = list(deals)
-    banner = banner_url or (BANNER_PAID_URL if paid else BANNER_FREE_URL)
+    kind = _board_kind(paid=paid, banner_url=banner_url, board=board)
+    if kind == "playtests":
+        banner = banner_url or BANNER_PLAYTESTS_URL
+    elif kind == "paid":
+        banner = banner_url or BANNER_PAID_URL
+    else:
+        banner = banner_url or BANNER_FREE_URL
     while True:
-        payload = (
-            _build_paid_payload(remaining, banner)
-            if paid
-            else _build_free_payload(remaining, banner)
-        )
+        if kind == "playtests":
+            payload = _build_playtests_payload(remaining, banner)
+        elif kind == "paid":
+            payload = _build_paid_payload(remaining, banner)
+        else:
+            payload = _build_free_payload(remaining, banner)
         if payload_fits(payload) or not remaining:
             return payload, remaining
-        remaining = _drop_lowest_ranked(remaining, paid=paid)
+        remaining = _drop_lowest_ranked(
+            remaining,
+            paid=kind == "paid",
+            playtests=kind == "playtests",
+        )
 
 
 def board_payload(
     deals: list[Deal],
     *,
-    paid: bool,
+    paid: bool = False,
     banner_url: str | None = None,
+    board: str | None = None,
 ) -> dict:
-    payload, _kept = fit_board(deals, paid=paid, banner_url=banner_url)
+    payload, _kept = fit_board(deals, paid=paid, banner_url=banner_url, board=board)
     return payload
 
 
 def alert_batches(deals: list[Deal], batch_size: int) -> list[tuple[dict, list[Deal]]]:
     """One Free Loot payload and one Top Deals payload. Never split a board."""
 
-    others = [deal for deal in deals if deal.kind != "deal"]
+    others = [deal for deal in deals if deal.kind not in {"deal", "playtest"}]
     paid = [deal for deal in deals if deal.kind == "deal"]
+    playtests = [deal for deal in deals if deal.kind == "playtest"]
     batches: list[tuple[dict, list[Deal]]] = []
     if others:
         payload, kept = fit_board(others, paid=False, banner_url=BANNER_FREE_URL)
         batches.append((payload, kept))
     if paid:
         payload, kept = fit_board(paid, paid=True, banner_url=BANNER_PAID_URL)
+        batches.append((payload, kept))
+    if playtests:
+        payload, kept = fit_board(
+            playtests,
+            banner_url=BANNER_PLAYTESTS_URL,
+            board="playtests",
+        )
         batches.append((payload, kept))
     return batches
 
@@ -695,10 +801,13 @@ def rebuild_tracked_payload(
     edited later instead of deleted.
     """
 
+    playtests = bool(deals) and all(deal.kind == "playtest" for deal in deals)
     paid = bool(deals) and all(deal.kind == "deal" for deal in deals)
     if not deals:
+        playtests = bool(banner_url and "banner-playtests" in banner_url)
         paid = bool(banner_url and "banner-paid" in banner_url)
-    payload, _kept = fit_board(deals, paid=paid, banner_url=banner_url)
+    board = "playtests" if playtests else "paid" if paid else "free"
+    payload, _kept = fit_board(deals, paid=paid, banner_url=banner_url, board=board)
     return payload
 
 
@@ -737,6 +846,16 @@ def render_roundup(deals: list[Deal]) -> str:
         for payload, _chunk in alert_batches(paid, MAX_EMBEDS_PER_MESSAGE)
     ]
     return "\n\n".join(chunk for chunk in chunks if chunk)
+
+
+def render_playtests(deals: list[Deal]) -> str:
+    playtests = [deal for deal in deals if deal.kind == "playtest"]
+    payload, _kept = fit_board(
+        playtests,
+        banner_url=BANNER_PLAYTESTS_URL,
+        board="playtests",
+    )
+    return _render_embeds(payload.get("embeds") or [])
 
 
 def render_steam_digest(deals: list[Deal]) -> str:

@@ -120,7 +120,7 @@ def _load_boards(raw: object, path: Path) -> dict[str, str]:
         raise DealsError(f"State file has an unexpected shape: {path}")
     boards: dict[str, str] = {}
     for key, value in raw.items():
-        if key not in {"free", "paid"}:
+        if key not in {"free", "paid", "playtests"}:
             continue
         message_id = str(value or "").strip()
         if message_id:

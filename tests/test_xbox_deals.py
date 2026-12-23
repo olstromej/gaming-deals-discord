@@ -210,6 +210,7 @@ def test_xbox_failure_does_not_drop_other_store_alerts(monkeypatch, capsys):
         raise DealsError("Xbox Game Deals channel was missing")
 
     monkeypatch.setattr("deals_bot.collect.fetch_xbox_deals", boom)
+    monkeypatch.setattr("deals_bot.collect.fetch_steam_playtests", lambda client, config: [])
     deals = collect_deals(Config(), client=None)
     assert [deal.title for deal in deals] == ["Steam Sale"]
     assert deals.failed == {"xbox_deals"}

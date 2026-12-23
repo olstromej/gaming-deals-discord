@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-23T01:47:33Z",
+  "last_full_check": "2026-12-23T02:47:17Z",
   "seen": {
     "epic-deal:e7f4ac33ff3d4ce4b243075f0b5dba84:e6a2f923552f4d82b323ea2e03a261e1:60:2027-01-07T16:00:00Z": {
       "title": "EA SPORTS FC\u2122 27",
@@ -87,6 +87,11 @@
       "title": "Grand Theft Auto V Enhanced",
       "source": "steam",
       "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "steam-deal:3764200:1799085600": {
+      "title": "Resident Evil Requiem",
+      "source": "steam",
+      "seen_at": "2026-12-23T02:48:34Z"
     }
   },
   "messages": {
@@ -143,26 +148,6 @@
       "banner_url": "https://raw.githubusercontent.com/olstromej/gaming-deals-discord/main/assets/banner-paid.png",
       "deals": [
         {
-          "key": "psn:UP0006-PPSA19534_00-SANTIAGOSTANDARD:75",
-          "external_id": "UP0006-PPSA19534_00-SANTIAGOSTANDARD",
-          "title": "Battlefield\u2122 6",
-          "platform": "PS5",
-          "source": "ps_store",
-          "kind": "deal",
-          "price": "$17.49",
-          "original_price": "$69.99",
-          "discount_percent": 75,
-          "ends_at": "2027-01-09T07:59:00Z",
-          "ends_label": null,
-          "url": "https://store.playstation.com/en-us/product/UP0006-PPSA19534_00-SANTIAGOSTANDARD",
-          "blurb": "PlayStation Store deal in the US.",
-          "original_price_cents": 6999,
-          "review_count": null,
-          "review_label": null,
-          "percent_positive": null,
-          "popularity": 27
-        },
-        {
           "key": "psn:UP0006-PPSA02342_00-ITTAKESTWORETAIL:80",
           "external_id": "UP0006-PPSA02342_00-ITTAKESTWORETAIL",
           "title": "It Takes Two PS4\u2122 & PS5\u2122",
@@ -177,6 +162,26 @@
           "url": "https://store.playstation.com/en-us/product/UP0006-PPSA02342_00-ITTAKESTWORETAIL",
           "blurb": "PlayStation Store deal in the US.",
           "original_price_cents": 3999,
+          "review_count": null,
+          "review_label": null,
+          "percent_positive": null,
+          "popularity": 26
+        },
+        {
+          "key": "psn:UP0006-PPSA19534_00-SANTIAGOSTANDARD:75",
+          "external_id": "UP0006-PPSA19534_00-SANTIAGOSTANDARD",
+          "title": "Battlefield\u2122 6",
+          "platform": "PS5",
+          "source": "ps_store",
+          "kind": "deal",
+          "price": "$17.49",
+          "original_price": "$69.99",
+          "discount_percent": 75,
+          "ends_at": "2027-01-09T07:59:00Z",
+          "ends_label": null,
+          "url": "https://store.playstation.com/en-us/product/UP0006-PPSA19534_00-SANTIAGOSTANDARD",
+          "blurb": "PlayStation Store deal in the US.",
+          "original_price_cents": 6999,
           "review_count": null,
           "review_label": null,
           "percent_positive": null,
@@ -277,7 +282,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 409992,
+          "review_count": 410002,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 12
@@ -297,10 +302,10 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 332976,
+          "review_count": 332980,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 19
+          "popularity": 18
         },
         {
           "key": "steam-deal:1771300:1799085600",
@@ -317,10 +322,10 @@
           "url": "https://store.steampowered.com/app/1771300",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 70527,
+          "review_count": 70526,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 27
+          "popularity": 26
         },
         {
           "key": "steam-deal:3240220:1799085600",
@@ -337,30 +342,30 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 88556,
+          "review_count": 88559,
           "review_label": "Very Positive",
           "percent_positive": 82,
           "popularity": 28
         },
         {
-          "key": "steam-deal:252490:1799085600",
-          "external_id": "252490",
-          "title": "Rust",
+          "key": "steam-deal:3764200:1799085600",
+          "external_id": "3764200",
+          "title": "Resident Evil Requiem",
           "platform": "Steam",
           "source": "steam",
           "kind": "deal",
-          "price": "$19.99",
-          "original_price": "$39.99",
-          "discount_percent": 50,
+          "price": "$39.89",
+          "original_price": "$69.99",
+          "discount_percent": 43,
           "ends_at": "2027-01-04T18:00:00Z",
           "ends_label": null,
-          "url": "https://store.steampowered.com/app/252490",
+          "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
-          "original_price_cents": 3999,
-          "review_count": 537647,
-          "review_label": "Very Positive",
-          "percent_positive": 86,
-          "popularity": 30
+          "original_price_cents": 6999,
+          "review_count": 59647,
+          "review_label": "Overwhelmingly Positive",
+          "percent_positive": 96,
+          "popularity": 29
         }
       ],
       "paid_layout": 2

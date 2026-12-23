@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-23T06:47:16Z",
+  "last_full_check": "2026-12-23T07:47:16Z",
   "seen": {
     "epic-deal:e7f4ac33ff3d4ce4b243075f0b5dba84:e6a2f923552f4d82b323ea2e03a261e1:60:2027-01-07T16:00:00Z": {
       "title": "EA SPORTS FC\u2122 27",
@@ -205,7 +205,7 @@
           "review_count": null,
           "review_label": null,
           "percent_positive": null,
-          "popularity": 64
+          "popularity": 65
         },
         {
           "key": "epic-deal:e7f4ac33ff3d4ce4b243075f0b5dba84:e6a2f923552f4d82b323ea2e03a261e1:60:2027-01-07T16:00:00Z",
@@ -282,7 +282,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 410015,
+          "review_count": 410021,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 13
@@ -302,7 +302,7 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 333017,
+          "review_count": 333022,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 19
@@ -322,7 +322,7 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 59661,
+          "review_count": 59660,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
           "popularity": 22
@@ -362,10 +362,10 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 88570,
+          "review_count": 88575,
           "review_label": "Very Positive",
           "percent_positive": 82,
-          "popularity": 30
+          "popularity": 29
         }
       ],
       "paid_layout": 2

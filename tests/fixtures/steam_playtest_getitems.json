@@ -9,7 +9,8 @@
           "playtests": [{"appid": 4196100, "is_open": true}]
         },
         "release": {
-          "is_coming_soon": false
+          "is_coming_soon": false,
+          "steam_release_date": 1788494534
         },
         "basic_info": {
           "publishers": [{"name": "CAPCOM Co., Ltd."}]
@@ -42,6 +43,7 @@
         "appid": 2593980,
         "name": "Trainfort",
         "success": 1,
+        "is_coming_soon": true,
         "related_items": {
           "playtests": [{"appid": 3563280, "is_open": true}]
         },

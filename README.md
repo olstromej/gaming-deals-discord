@@ -8,7 +8,7 @@ By default the boards show:
 - Epic Games Store games that are currently free to claim in the US
 - Steam or PlayStation Store games that are temporarily free to keep, when a store has one
 - a paid-deal roundup split by store: Steam Top Deals, PlayStation 5 Top Deals, Epic Top Deals, and Xbox Top Deals
-- a short Steam Playtests board of notable playtests that Steam currently marks open
+- a short Steam Playtests board of notable unreleased games whose playtests Steam currently marks open
 
 Set `enable_deals` to `false` (or `ENABLE_DEALS=false`) if the channel should skip the Top Deals board. Free Loot and Steam Playtests still update.
 
@@ -181,17 +181,19 @@ If the Xbox lookup fails, the run logs that, keeps Xbox's still-valid paid deals
 
 ### Steam playtests
 
-Open Steam playtests use public, keyless endpoints. The bot first reads Steam's Playtests category (`category1=989`) on the global top sellers, popular wishlist, and popular coming soon charts. Each candidate is confirmed on Steam before it is listed:
+Open Steam playtests use public, keyless endpoints. The bot first reads Steam's Playtests category (`category1=989`) on the popular wishlist and popular coming soon charts. It does not use the top-sellers chart, because that list is dominated by games that have already released. Each candidate is confirmed on Steam before it is listed:
 
 - `IStoreBrowseService/GetItems` must show a related playtest with `is_open` true
+- the parent game must still be unreleased: GetItems `is_coming_soon` / `release.is_coming_soon` is true, and the game is not Early Access
 - the parent game's store page must still include `playtests: [{"appid": ..., "is_open": 1}]`
+- the store page must still mark the parent game coming soon, and must not mark it Early Access
 - the store page must show **Join the Playtest** or **Request Access**
 
-Closed, placeholder, adult-only, non-Latin-script, and unverified rows are left out. Instant-join titles and games with current Steam traction are preferred by taking the popularity charts first, then capping the board at 4.
+Already released games are left out even when a playtest or PTR app is still open. That includes paid releases, free-to-play releases, and Early Access. Closed, placeholder, adult-only, non-Latin-script, and unverified rows are also left out. Wishlist order is preferred, then coming soon, then the board is capped at 4.
 
-If those Steam searches fail, the bot falls back to the public steamplaytests.com list at `https://steamplaytests.com/api/playtests` and still verifies every candidate on Steam. If the playtests lookup fails, the run logs that, keeps previously posted playtests that are still open, and still updates Free Loot and Top Deals.
+If those Steam searches fail, the bot falls back to the public steamplaytests.com list at `https://steamplaytests.com/api/playtests` and still verifies every candidate on Steam, including the unreleased check. If the playtests lookup fails, the run logs that, keeps previously posted playtests that are still open and still unreleased, and still updates Free Loot and Top Deals.
 
-A playtest comes off the board when Steam no longer marks it open, or when a posted end date has passed.
+A playtest comes off the board when Steam no longer marks it open, when the parent game has released, or when a posted end date has passed.
 
 Not covered, because there is no stable public source wired up for them:
 
@@ -255,7 +257,7 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `steam.min_percent_positive` | `80` | Minimum share of positive Steam reviews. |
 | `steam.min_review_count` | `1000` | Minimum Steam review count for a paid deal. |
 | `steam.max_deals` | `5` | Most Steam games on the Top Deals board. |
-| `steam.max_playtests` | `4` | Most open Steam playtests on the Steam Playtests board. |
+| `steam.max_playtests` | `4` | Most open Steam playtests for unreleased games on the Steam Playtests board. |
 | `playstation.max_deals` | `3` | Most PlayStation Store paid deals on the Top Deals board. |
 | `epic.max_deals` | `3` | Most Epic Games Store paid deals on the Top Deals board. |
 | `epic.min_discount_percent` | `40` | Minimum Epic discount when deals are on. |

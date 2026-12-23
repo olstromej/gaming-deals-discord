@@ -31,10 +31,9 @@ WISHLIST_ROWS = 100
 COMING_SOON_ROWS = 50
 FALLBACK_PAGES = 4
 SOURCE_RANK_OFFSET = {
-    "topsellers": 0,
-    "wishlist": 1000,
-    "comingsoon": 2000,
-    "steamplaytests": 3000,
+    "wishlist": 0,
+    "comingsoon": 1000,
+    "steamplaytests": 2000,
 }
 
 STEAM_PAGE_HEADERS = {
@@ -49,6 +48,8 @@ STEAM_PAGE_HEADERS = {
 _APPID = re.compile(r'data-ds-appid="(\d+)"')
 _TITLE = re.compile(r'<span class="title">(.*?)</span>', re.DOTALL)
 _PLAYTESTS_JSON = re.compile(r'"playtests"\s*:\s*(\[[^\]]*\])')
+_STORE_COMING_SOON = re.compile(r'"is_coming_soon"\s*:\s*(null|true|false|1|0)', re.IGNORECASE)
+_STORE_EARLY_ACCESS = re.compile(r'"is_early_access"\s*:\s*(null|true|false|1|0)', re.IGNORECASE)
 _JOIN_BUTTON = re.compile(r"<span>\s*Join the Playtest\s*</span>", re.IGNORECASE)
 _REQUEST_BUTTON = re.compile(
     r"<span>\s*Request Access\s*</span>|RequestPlaytestAccess\s*\(",
@@ -282,6 +283,69 @@ def playtest_is_open_flag(value: object) -> bool:
     return value in (1, True, "1")
 
 
+def steam_flag_is_true(value: object) -> bool:
+    if isinstance(value, str):
+        return value.strip().casefold() in {"1", "true"}
+    return value in (1, True)
+
+
+def _release_block(item: dict | None) -> dict:
+    if not isinstance(item, dict):
+        return {}
+    release = item.get("release")
+    return release if isinstance(release, dict) else {}
+
+
+def getitems_is_coming_soon(item: dict | None) -> bool:
+    """True when Steam still lists the parent game as unreleased."""
+
+    if not isinstance(item, dict):
+        return False
+    release = _release_block(item)
+    return steam_flag_is_true(item.get("is_coming_soon")) or steam_flag_is_true(
+        release.get("is_coming_soon")
+    )
+
+
+def getitems_is_early_access(item: dict | None) -> bool:
+    """Early Access is a released state, even when Steam also says coming soon."""
+
+    if not isinstance(item, dict):
+        return False
+    release = _release_block(item)
+    return steam_flag_is_true(item.get("is_early_access")) or steam_flag_is_true(
+        release.get("is_early_access")
+    )
+
+
+def getitems_is_unreleased(item: dict | None) -> bool:
+    """Allow only genuinely unreleased parent games onto the playtests board."""
+
+    if getitems_is_early_access(item):
+        return False
+    return getitems_is_coming_soon(item)
+
+
+def store_game_is_unreleased(raw_html: str) -> bool | None:
+    """Read the parent game's release flags from a Steam store page.
+
+    True means Steam still marks the game coming soon. False means it is
+    already released, including Early Access. None means the page did not
+    include those structured flags.
+    """
+
+    text = _unescape_store_html(raw_html)
+    early = _STORE_EARLY_ACCESS.search(text)
+    if early and steam_flag_is_true(early.group(1)):
+        return False
+    coming = _STORE_COMING_SOON.search(text)
+    if coming:
+        return steam_flag_is_true(coming.group(1))
+    if "game_area_comingsoon" in text:
+        return True
+    return None
+
+
 def getitems_open_playtests(item: dict) -> list[dict]:
     related = item.get("related_items") if isinstance(item, dict) else None
     playtests = related.get("playtests") if isinstance(related, dict) else None
@@ -448,7 +512,7 @@ def _search_rows(client: HttpClient, config: Config, filter_name: str, limit: in
 
 
 def _collect_ranked_candidates(client: HttpClient, config: Config) -> list[dict]:
-    """Steam popularity lists, mostfollowed/topsellers first, then wishlists."""
+    """Upcoming playtest charts only: popular wishlist, then coming soon."""
 
     ranked: list[dict] = []
     seen: set[str] = set()
@@ -467,7 +531,6 @@ def _collect_ranked_candidates(client: HttpClient, config: Config) -> list[dict]
                 }
             )
 
-    add(_search_rows(client, config, "globaltopsellers", SEARCH_PAGE), "topsellers")
     add(_search_rows(client, config, "popularwishlist", WISHLIST_ROWS), "wishlist")
     add(_search_rows(client, config, "popularcomingsoon", COMING_SOON_ROWS), "comingsoon")
     return ranked
@@ -535,7 +598,7 @@ def _store_html(client: HttpClient, appid: str) -> str:
 
 
 def fetch_steam_playtests(client: HttpClient, config: Config) -> list[Deal]:
-    """Return a short list of notable playtests that Steam currently marks open."""
+    """Return a short list of unreleased games whose Steam playtests are open."""
 
     print("Fetching Steam playtests...", file=sys.stderr)
     try:
@@ -555,6 +618,8 @@ def fetch_steam_playtests(client: HttpClient, config: Config) -> list[Deal]:
         if item.get("success") in (0, False):
             continue
         if not getitems_open_playtests(item):
+            continue
+        if not getitems_is_unreleased(item):
             continue
         title = clean_title(str(item.get("name") or row["title"]))
         if is_placeholder_title(title) or not is_latin_title(title):
@@ -579,6 +644,8 @@ def fetch_steam_playtests(client: HttpClient, config: Config) -> list[Deal]:
             )
             continue
         if not page.strip() or not store_playtest_is_open(page):
+            continue
+        if store_game_is_unreleased(page) is False:
             continue
         if looks_adult(page):
             continue
@@ -625,6 +692,8 @@ def live_playtest_state(client: HttpClient, appid: str) -> dict | None:
     if not page.strip() or not parse_store_playtests(page):
         return None
     opened = store_playtest_is_open(page)
+    if store_game_is_unreleased(page) is False:
+        opened = False
     return {
         "open": opened,
         "ends_at": parse_playtest_end(page) if opened else None,

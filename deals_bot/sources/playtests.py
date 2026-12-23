@@ -6,6 +6,7 @@ import html
 import json
 import re
 import sys
+import unicodedata
 import urllib.parse
 from datetime import datetime, timezone
 
@@ -300,6 +301,23 @@ def is_placeholder_title(title: str) -> bool:
     return bool(_PLACEHOLDER.match(text))
 
 
+def is_latin_title(title: str) -> bool:
+    """Keep titles a US Discord can read: Latin letters, digits, and punctuation."""
+
+    text = clean_title(title)
+    if not text:
+        return False
+    has_latin = False
+    for char in text:
+        if not char.isalpha():
+            continue
+        name = unicodedata.name(char, "")
+        if "LATIN" not in name:
+            return False
+        has_latin = True
+    return has_latin
+
+
 def looks_adult(raw_html: str) -> bool:
     text = _unescape_store_html(raw_html).casefold()
     return any(marker in text for marker in _ADULT_MARKERS)
@@ -437,7 +455,7 @@ def _collect_ranked_candidates(client: HttpClient, config: Config) -> list[dict]
 
     def add(rows: list[tuple[str, str]], source: str, start_rank: int = 1) -> None:
         for offset, (appid, title) in enumerate(rows):
-            if appid in seen or is_placeholder_title(title):
+            if appid in seen or is_placeholder_title(title) or not is_latin_title(title):
                 continue
             seen.add(appid)
             ranked.append(
@@ -465,7 +483,12 @@ def _fallback_candidates(client: HttpClient, config: Config) -> list[dict]:
         if not items:
             break
         for item in items:
-            if item["adult"] or item["appid"] in seen or is_placeholder_title(item["title"]):
+            if (
+                item["adult"]
+                or item["appid"] in seen
+                or is_placeholder_title(item["title"])
+                or not is_latin_title(item["title"])
+            ):
                 continue
             seen.add(item["appid"])
             ranked.append(
@@ -534,14 +557,14 @@ def fetch_steam_playtests(client: HttpClient, config: Config) -> list[Deal]:
         if not getitems_open_playtests(item):
             continue
         title = clean_title(str(item.get("name") or row["title"]))
-        if is_placeholder_title(title):
+        if is_placeholder_title(title) or not is_latin_title(title):
             continue
         open_candidates.append({**row, "title": title, "item": item})
 
     picked: list[Deal] = []
     store_failures = 0
     store_attempts = 0
-    cap = config.steam_max_playtests if config.steam_max_playtests > 0 else 8
+    cap = config.steam_max_playtests if config.steam_max_playtests > 0 else 4
     for row in open_candidates:
         if len(picked) >= cap:
             break

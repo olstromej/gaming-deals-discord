@@ -13,6 +13,7 @@ from deals_bot.expiry import deal_has_ended
 from deals_bot.format import (
     BANNER_PLAYTESTS_URL,
     NOTHING_ON_OFFER,
+    PLAYTESTS_VIEW_ALL,
     STEAM_COLOR,
     board_payload,
     playtest_headline,
@@ -31,6 +32,7 @@ from deals_bot.sources.playtests import (
     parse_playtests_api,
     parse_store_playtests,
     playtest_deal,
+    is_latin_title,
     steam_playtest_search_url,
     store_playtest_is_open,
 )
@@ -133,11 +135,16 @@ def test_store_page_open_state_access_type_and_end_dates():
     assert ends == datetime(2027, 1, 4, 18, 0, tzinfo=timezone.utc)
     assert looks_adult("<a>Sexual Content</a>") is False
     assert looks_adult("Adult Only Sexual Content") is True
+    assert is_latin_title("Onimusha: Way of the Sword") is True
+    assert is_latin_title("Pokémon Legends") is True
+    assert is_latin_title("我的钓鱼世界2") is False
+    assert Config().steam_max_playtests == 4
 
 
 def test_fetch_keeps_verified_open_playtests_and_drops_closed_or_placeholder():
     deals = fetch_steam_playtests(PlaytestClient(), Config())
     assert [deal.title for deal in deals] == ["Onimusha: Way of the Sword"]
+    assert "我的钓鱼世界2" not in [deal.title for deal in deals]
     deal = deals[0]
     assert deal.kind == "playtest"
     assert deal.price == JOIN_PLAYTEST
@@ -188,9 +195,13 @@ def test_playtest_embed_matches_board_style_and_end_date_wording():
     assert "Request Access" in embed["description"]
     assert NO_END_DATE in embed["description"]
     assert "Ends Jan 4, 2027 at 1:00 PM ET" in embed["description"]
+    assert PLAYTESTS_VIEW_ALL in embed["description"]
+    assert embed["description"].endswith(PLAYTESTS_VIEW_ALL)
     empty = board_payload([], board="playtests")
     assert empty["embeds"][0]["image"]["url"] == BANNER_PLAYTESTS_URL
-    assert empty["embeds"][1]["description"] == NOTHING_ON_OFFER
+    assert empty["embeds"][1]["title"] == store_heading("Steam Playtests")
+    assert NOTHING_ON_OFFER in empty["embeds"][1]["description"]
+    assert PLAYTESTS_VIEW_ALL in empty["embeds"][1]["description"]
 
 
 def test_playtests_board_is_created_under_top_deals_and_then_edited(tmp_path):
@@ -233,7 +244,8 @@ def test_empty_playtests_board_stays_up(tmp_path):
     assert loaded.boards["playtests"] == PLAYTESTS_ID
     assert loaded.messages[PLAYTESTS_ID]["deals"] == []
     edit = next(payload for message_id, payload in client.edits if message_id == PLAYTESTS_ID)
-    assert edit["embeds"][1]["description"] == NOTHING_ON_OFFER
+    assert NOTHING_ON_OFFER in edit["embeds"][1]["description"]
+    assert PLAYTESTS_VIEW_ALL in edit["embeds"][1]["description"]
 
 
 def test_failed_playtest_lookup_keeps_still_open_playtests(tmp_path):

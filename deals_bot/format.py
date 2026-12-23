@@ -31,6 +31,13 @@ BANNER_PLAYTESTS_URL = (
 NO_PLAYTEST_END = "No end date posted"
 JOIN_PLAYTEST = "Join the Playtest"
 REQUEST_ACCESS = "Request Access"
+STEAM_PLAYTESTS_CATALOG_URL = "https://store.steampowered.com/search/?category1=989"
+STEAMPLAYTESTS_URL = "https://steamplaytests.com/"
+PLAYTESTS_VIEW_ALL = (
+    "View all playtests: "
+    f"[Steam]({STEAM_PLAYTESTS_CATALOG_URL}) · "
+    f"[SteamPlaytests]({STEAMPLAYTESTS_URL})"
+)
 
 # Discord embed limits. Stay under them even if a title is unusually long.
 EMBED_TITLE_LIMIT = 256
@@ -220,9 +227,10 @@ def playtests_embed(deals: list[Deal]) -> dict:
         _deal_block(playtest_headline(deal), playtest_metadata_line(deal))
         for deal in deals
     ]
+    body = "\n\n".join(blocks) if blocks else NOTHING_ON_OFFER
     return _paid_embed(
         title=store_heading("Steam Playtests"),
-        description="\n\n".join(blocks),
+        description=f"{body}\n\n{PLAYTESTS_VIEW_ALL}",
         color=STEAM_COLOR,
         footer="Steam",
     )
@@ -686,8 +694,6 @@ def _build_paid_payload(deals: list[Deal], banner_url: str | None) -> dict:
 
 def _build_playtests_payload(deals: list[Deal], banner_url: str | None) -> dict:
     playtests = [deal for deal in deals if deal.kind == "playtest"]
-    if not playtests:
-        return empty_board_payload(banner_url or BANNER_PLAYTESTS_URL)
     embeds = [playtests_embed(playtests)]
     payload = {
         "embeds": embeds,

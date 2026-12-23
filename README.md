@@ -49,7 +49,7 @@ A store embed is omitted when that store has no qualifying paid deals. Each paid
 
 A deal that is still on offer and still a top pick stays on the board. Having been seen before does not hide it. A deal appears at most once on a board.
 
-Steam Playtests is **one embed** with the Steam blue side color (`#3c87c6`) and the heading `Steam Playtests`. Each playtest is a two-line entry with a clickable Markdown title link to the Steam store page, **Join the Playtest** or **Request Access**, and a metadata line with the access note, publisher or genre when known, the planned release window when Steam provides one, and the end date. End times stay in Eastern Time (`America/New_York`). When the developers have not posted an end date, the line says `No end date posted`. The board lists at most 8 playtests (`steam.max_playtests`).
+Steam Playtests is **one embed** with the Steam blue side color (`#3c87c6`) and the heading `Steam Playtests`. Each playtest is a two-line entry with a clickable Markdown title link to the Steam store page, **Join the Playtest** or **Request Access**, and a metadata line with the access note, publisher or genre when known, the planned release window when Steam provides one, and the end date. End times stay in Eastern Time (`America/New_York`). When the developers have not posted an end date, the line says `No end date posted`. The board lists at most 4 playtests (`steam.max_playtests`) and keeps only Latin-script titles so the featured slots stay readable in English. The last line of the embed is always `View all playtests: [Steam](https://store.steampowered.com/search/?category1=989) · [SteamPlaytests](https://steamplaytests.com/)`, including when the board is empty.
 
 If a board has nothing on offer, the message stays. It keeps its banner and one short line: `Nothing is on offer right now.` The bot does not delete that message, so a later refill can edit the same post.
 
@@ -187,7 +187,7 @@ Open Steam playtests use public, keyless endpoints. The bot first reads Steam's 
 - the parent game's store page must still include `playtests: [{"appid": ..., "is_open": 1}]`
 - the store page must show **Join the Playtest** or **Request Access**
 
-Closed, placeholder, adult-only, and unverified rows are left out. Instant-join titles and games with current Steam traction are preferred by taking the popularity charts first, then capping the board at 8.
+Closed, placeholder, adult-only, non-Latin-script, and unverified rows are left out. Instant-join titles and games with current Steam traction are preferred by taking the popularity charts first, then capping the board at 4.
 
 If those Steam searches fail, the bot falls back to the public steamplaytests.com list at `https://steamplaytests.com/api/playtests` and still verifies every candidate on Steam. If the playtests lookup fails, the run logs that, keeps previously posted playtests that are still open, and still updates Free Loot and Top Deals.
 
@@ -255,7 +255,7 @@ Run the commands from the repository root so `config.json` and `state/seen.json`
 | `steam.min_percent_positive` | `80` | Minimum share of positive Steam reviews. |
 | `steam.min_review_count` | `1000` | Minimum Steam review count for a paid deal. |
 | `steam.max_deals` | `5` | Most Steam games on the Top Deals board. |
-| `steam.max_playtests` | `8` | Most open Steam playtests on the Steam Playtests board. |
+| `steam.max_playtests` | `4` | Most open Steam playtests on the Steam Playtests board. |
 | `playstation.max_deals` | `3` | Most PlayStation Store paid deals on the Top Deals board. |
 | `epic.max_deals` | `3` | Most Epic Games Store paid deals on the Top Deals board. |
 | `epic.min_discount_percent` | `40` | Minimum Epic discount when deals are on. |

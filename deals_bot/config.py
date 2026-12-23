@@ -27,7 +27,7 @@ class Config:
     steam_min_original_price_cents: int = 1000
     steam_min_percent_positive: int = 80
     steam_max_deals: int = 5
-    steam_max_playtests: int = 8
+    steam_max_playtests: int = 4
     ps_max_deals: int = 3
     epic_max_deals: int = 3
     epic_min_discount_percent: int = 40
@@ -212,7 +212,7 @@ def load_config(
     if steam_cap < 0:
         raise DealsError("steam.max_deals cannot be negative")
 
-    playtest_cap = _require_int(steam.get("max_playtests", 8), "steam.max_playtests")
+    playtest_cap = _require_int(steam.get("max_playtests", 4), "steam.max_playtests")
     if env.get("STEAM_MAX_PLAYTESTS"):
         playtest_cap = _require_int(env["STEAM_MAX_PLAYTESTS"], "STEAM_MAX_PLAYTESTS")
     if playtest_cap < 0:

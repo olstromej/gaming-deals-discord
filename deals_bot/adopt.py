@@ -10,6 +10,7 @@ from deals_bot.errors import DealsError
 from deals_bot.format import (
     JOIN_PLAYTEST,
     NOTHING_ON_OFFER,
+    PLAYTESTS_VIEW_ALL,
     REQUEST_ACCESS,
     inner_heading,
 )
@@ -122,7 +123,12 @@ def match_message(payload: dict, state: State) -> list[Deal]:
         if description == NOTHING_ON_OFFER and not embed.get("title"):
             empty = True
             continue
-        deals.extend(_deals_from_embed(embed, state))
+        found = _deals_from_embed(embed, state)
+        heading = inner_heading(str(embed.get("title") or ""))
+        if not found and (heading == "Steam Playtests" or heading.endswith("Playtests")):
+            empty = True
+            continue
+        deals.extend(found)
     if not deals and not empty:
         raise DealsError("Discord message had a banner but no deals to match")
     return deals
@@ -208,11 +214,17 @@ def _match_psplus(heading: str, description: str, footer: str, embed: dict, stat
 
 def _playtests_from_embed(description: str, state: State) -> list[Deal]:
     blocks = [block.strip() for block in description.split("\n\n") if block.strip()]
-    if not blocks:
-        raise DealsError("Steam Playtests embed has no playtest lines")
     deals = []
+    saw_empty = False
     for block in blocks:
+        if block == PLAYTESTS_VIEW_ALL or block.startswith("View all playtests:"):
+            continue
+        if block == NOTHING_ON_OFFER:
+            saw_empty = True
+            continue
         deals.append(_match_playtest_block(block, state))
+    if not deals and not saw_empty and not blocks:
+        raise DealsError("Steam Playtests embed has no playtest lines")
     return deals
 
 

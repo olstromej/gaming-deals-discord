@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-23T02:47:17Z",
+  "last_full_check": "2026-12-23T03:47:33Z",
   "seen": {
     "epic-deal:e7f4ac33ff3d4ce4b243075f0b5dba84:e6a2f923552f4d82b323ea2e03a261e1:60:2027-01-07T16:00:00Z": {
       "title": "EA SPORTS FC\u2122 27",
@@ -205,7 +205,7 @@
           "review_count": null,
           "review_label": null,
           "percent_positive": null,
-          "popularity": 63
+          "popularity": 64
         },
         {
           "key": "epic-deal:e7f4ac33ff3d4ce4b243075f0b5dba84:e6a2f923552f4d82b323ea2e03a261e1:60:2027-01-07T16:00:00Z",
@@ -282,7 +282,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 410002,
+          "review_count": 410007,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 12
@@ -302,10 +302,30 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 332980,
+          "review_count": 332990,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 18
+          "popularity": 19
+        },
+        {
+          "key": "steam-deal:3764200:1799085600",
+          "external_id": "3764200",
+          "title": "Resident Evil Requiem",
+          "platform": "Steam",
+          "source": "steam",
+          "kind": "deal",
+          "price": "$39.89",
+          "original_price": "$69.99",
+          "discount_percent": 43,
+          "ends_at": "2027-01-04T18:00:00Z",
+          "ends_label": null,
+          "url": "https://store.steampowered.com/app/3764200",
+          "blurb": "Steam deal.",
+          "original_price_cents": 6999,
+          "review_count": 59651,
+          "review_label": "Overwhelmingly Positive",
+          "percent_positive": 96,
+          "popularity": 26
         },
         {
           "key": "steam-deal:1771300:1799085600",
@@ -325,7 +345,7 @@
           "review_count": 70526,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 26
+          "popularity": 27
         },
         {
           "key": "steam-deal:3240220:1799085600",
@@ -342,29 +362,9 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 88559,
+          "review_count": 88564,
           "review_label": "Very Positive",
           "percent_positive": 82,
-          "popularity": 28
-        },
-        {
-          "key": "steam-deal:3764200:1799085600",
-          "external_id": "3764200",
-          "title": "Resident Evil Requiem",
-          "platform": "Steam",
-          "source": "steam",
-          "kind": "deal",
-          "price": "$39.89",
-          "original_price": "$69.99",
-          "discount_percent": 43,
-          "ends_at": "2027-01-04T18:00:00Z",
-          "ends_label": null,
-          "url": "https://store.steampowered.com/app/3764200",
-          "blurb": "Steam deal.",
-          "original_price_cents": 6999,
-          "review_count": 59647,
-          "review_label": "Overwhelmingly Positive",
-          "percent_positive": 96,
           "popularity": 29
         }
       ],

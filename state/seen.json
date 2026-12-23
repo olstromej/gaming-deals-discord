@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-23T15:47:20Z",
+  "last_full_check": "2026-12-23T16:47:17Z",
   "seen": {
     "epic-deal:c4763f236d08423eb47b4c3008779c84:a7364ebfa54147f1b90f78a81c8093f7:70:2027-01-07T16:00:00Z": {
       "title": "Alan Wake 2",
@@ -27,6 +27,11 @@
       "title": "Demonic Mahjong",
       "source": "epic",
       "seen_at": "2026-12-22T02:53:14Z"
+    },
+    "epic:d5241c76f178492ea1540fce45616757:86cc1add6fcb4338a3507126ecb8c12b:2026-12-23T16:00:00Z:2026-12-24T16:00:00Z": {
+      "title": "Fortune Seller",
+      "source": "epic",
+      "seen_at": "2026-12-23T16:48:28Z"
     },
     "epic:d5241c76f178492ea1540fce45616757:b2472cbf4aba450cb3b11381e23636a8:2026-12-22T16:00:00Z:2026-12-23T16:00:00Z": {
       "title": "Dungeon Clawler",
@@ -119,6 +124,26 @@
           "ends_label": "Tuesday, December 1 to Monday January 4",
           "url": "https://blog.playstation.com/2026/11/25/playstation-plus-monthly-games-for-december-tony-hawks-pro-skater-34-dragon-ball-xenoverse-2-amnesia-the-bunker/",
           "blurb": "\u2022 Tony Hawk\u2019s Pro Skater 3+4 (PS5, PS4)\n\u2022 Dragon Ball Xenoverse 2 (PS5, PS4)\n\u2022 Amnesia: The Bunker (PS4)",
+          "original_price_cents": null,
+          "review_count": null,
+          "review_label": null,
+          "percent_positive": null,
+          "popularity": null
+        },
+        {
+          "key": "epic:d5241c76f178492ea1540fce45616757:86cc1add6fcb4338a3507126ecb8c12b:2026-12-23T16:00:00Z:2026-12-24T16:00:00Z",
+          "external_id": "d5241c76f178492ea1540fce45616757:86cc1add6fcb4338a3507126ecb8c12b",
+          "title": "Fortune Seller",
+          "platform": "Epic Games Store",
+          "source": "epic",
+          "kind": "free_to_keep",
+          "price": "Free",
+          "original_price": null,
+          "discount_percent": 100,
+          "ends_at": "2026-12-24T16:00:00Z",
+          "ends_label": null,
+          "url": "https://store.epicgames.com/en-US/p/fortune-seller-218103",
+          "blurb": "Temporarily free to keep on the Epic Games Store.",
           "original_price_cents": null,
           "review_count": null,
           "review_label": null,
@@ -267,7 +292,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 410070,
+          "review_count": 410078,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 13
@@ -287,10 +312,10 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 59678,
+          "review_count": 59683,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
-          "popularity": 15
+          "popularity": 14
         },
         {
           "key": "steam-deal:1174180:1799085600",
@@ -307,30 +332,10 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 333102,
+          "review_count": 333110,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 17
-        },
-        {
-          "key": "steam-deal:3240220:1799085600",
-          "external_id": "3240220",
-          "title": "Grand Theft Auto V Enhanced",
-          "platform": "Steam",
-          "source": "steam",
-          "kind": "deal",
-          "price": "$14.99",
-          "original_price": "$29.99",
-          "discount_percent": 50,
-          "ends_at": "2027-01-04T18:00:00Z",
-          "ends_label": null,
-          "url": "https://store.steampowered.com/app/3240220",
-          "blurb": "Steam deal.",
-          "original_price_cents": 2999,
-          "review_count": 88602,
-          "review_label": "Very Positive",
-          "percent_positive": 82,
-          "popularity": 27
         },
         {
           "key": "steam-deal:1771300:1799085600",
@@ -347,9 +352,29 @@
           "url": "https://store.steampowered.com/app/1771300",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 70541,
+          "review_count": 70543,
           "review_label": "Very Positive",
           "percent_positive": 92,
+          "popularity": 27
+        },
+        {
+          "key": "steam-deal:3240220:1799085600",
+          "external_id": "3240220",
+          "title": "Grand Theft Auto V Enhanced",
+          "platform": "Steam",
+          "source": "steam",
+          "kind": "deal",
+          "price": "$14.99",
+          "original_price": "$29.99",
+          "discount_percent": 50,
+          "ends_at": "2027-01-04T18:00:00Z",
+          "ends_label": null,
+          "url": "https://store.steampowered.com/app/3240220",
+          "blurb": "Steam deal.",
+          "original_price_cents": 2999,
+          "review_count": 88607,
+          "review_label": "Very Positive",
+          "percent_positive": 82,
           "popularity": 28
         }
       ],

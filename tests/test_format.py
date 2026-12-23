@@ -7,6 +7,7 @@ from deals_bot.format import (
     BANNER_PAID_URL,
     EPIC_COLOR,
     HEADING_PREFIX,
+    XBOX_COLOR,
     HEADING_SUFFIX,
     PLAYSTATION_COLOR,
     PSPLUS_COLOR,
@@ -495,6 +496,21 @@ def test_paid_embeds_stay_within_discord_limits():
         )
         for index in range(3)
     )
+    deals.extend(
+        make_deal(
+            kind="deal",
+            source="xbox",
+            platform="Xbox",
+            key=f"xbox-deal:{index}",
+            title=f"Xbox Game {index} " + ("W" * 80),
+            url=f"https://www.xbox.com/en-US/games/store/xbox-{index}/BX3M8L83BBRW",
+            popularity=index + 1,
+            ends_at=datetime(2027, 1, 7, 9, 59, 59, tzinfo=timezone.utc),
+            review_label=None,
+            review_count=None,
+        )
+        for index in range(3)
+    )
     embeds = paid_roundup_embeds(deals)
     total = 0
     for embed in embeds:
@@ -515,6 +531,7 @@ def test_paid_embeds_stay_within_discord_limits():
     assert "Steam Top Deals" in rendered
     assert "PlayStation 5 Top Deals" in rendered
     assert "Epic Top Deals" in rendered
+    assert "Xbox Top Deals" in rendered
     assert "Ends Jan 9, 2027 at 2:59 AM ET" in rendered
 
 
@@ -533,6 +550,31 @@ def test_store_headings_keep_emoji_markup_when_truncated():
     assert len(heading) <= 256
     assert "<:reddot:1570533045914570853>" in heading
     assert "<:star:1570533079636775105>" in heading
+
+
+def test_xbox_paid_roundup_uses_its_own_embed():
+    deal = make_deal(
+        kind="deal",
+        source="xbox",
+        platform="Xbox",
+        title="Cyberpunk 2077",
+        price="$17.99",
+        original_price="$59.99",
+        discount_percent=70,
+        url="https://www.xbox.com/en-US/games/store/cyberpunk-2077/BX3M8L83BBRW",
+        popularity=3,
+        ends_at=datetime(2027, 1, 7, 9, 59, 59, tzinfo=timezone.utc),
+        review_label=None,
+        review_count=None,
+    )
+    embeds = paid_roundup_embeds([deal])
+    assert [embed["title"] for embed in embeds] == [store_heading("Xbox Top Deals")]
+    embed = embeds[0]
+    assert embed["color"] == XBOX_COLOR == 0x107C10
+    assert "image" not in embed
+    assert "[Cyberpunk 2077](https://www.xbox.com/en-US/games/store/cyberpunk-2077/BX3M8L83BBRW) — **$17.99** ~~$59.99~~ `-70%`" in embed["description"]
+    assert "#3 Game Deal · Ends Jan 7, 2027 at 4:59 AM ET" in embed["description"]
+    assert embed["footer"]["text"] == "Xbox Store US"
 
 
 def test_ps_plus_comes_before_epic_free_games_and_paid_order_stays_steam_ps5_epic():
@@ -572,6 +614,14 @@ def test_ps_plus_comes_before_epic_free_games_and_paid_order_stays_steam_ps5_epi
             ),
             _ps_deal(),
             _steam_deal(),
+            make_deal(
+                kind="deal",
+                source="xbox",
+                platform="Xbox",
+                title="Xbox Sale",
+                url="https://www.xbox.com/en-US/games/store/xbox-sale/BX3M8L83BBRW",
+                popularity=1,
+            ),
         ],
         10,
     )[0]
@@ -580,10 +630,12 @@ def test_ps_plus_comes_before_epic_free_games_and_paid_order_stays_steam_ps5_epi
         store_heading("Steam Top Deals"),
         store_heading("PlayStation 5 Top Deals"),
         store_heading("Epic Top Deals"),
+        store_heading("Xbox Top Deals"),
     ]
     assert paid["embeds"][1]["color"] == STEAM_COLOR
     assert paid["embeds"][2]["color"] == PLAYSTATION_COLOR
     assert paid["embeds"][3]["color"] == EPIC_COLOR
+    assert paid["embeds"][4]["color"] == XBOX_COLOR
 
 
 def test_free_board_keeps_one_banner_and_does_not_split():

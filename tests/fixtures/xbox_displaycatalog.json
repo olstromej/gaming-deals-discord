@@ -1,0 +1,1451 @@
+{
+  "Products": [
+    {
+      "ProductId": "9NB8Z7TGS7LB",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0010",
+      "Properties": {
+        "Category": "Sports",
+        "Categories": null,
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "NBA 2K27 Standard Edition"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0010",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "NBA 2K27 Standard Edition"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "9P1VNFZ7JCJQ",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Desktop"
+                    },
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 27.99,
+                  "MSRP": 69.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Curate"
+              ],
+              "AvailabilityId": "9RDJBHF0DX8N",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Desktop"
+                    },
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 0.0,
+                  "MSRP": 0.0
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "9NXP44L49SHJ",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0010",
+      "Properties": {
+        "Category": "Action & adventure",
+        "Categories": null,
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "Minecraft: Java & Bedrock Edition for PC"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0010",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "Minecraft: Java & Bedrock Edition for PC"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "9T06G1C42TN5",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Desktop"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 22.49,
+                  "MSRP": 29.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Curate"
+              ],
+              "AvailabilityId": "9Z26V207Q7N1",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Desktop"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 0.0,
+                  "MSRP": 0.0
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Curate"
+              ],
+              "AvailabilityId": "B443KRJQ1437",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Desktop"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 0.0,
+                  "MSRP": 0.0
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "9NNFX161JGRJ",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0010",
+      "Properties": {
+        "Category": "Sports",
+        "Categories": null,
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "EA SPORTS FC\u2122 27 Standard Edition XBOX One & XBOX Series X|S"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0010",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "EA SPORTS FC\u2122 27 Standard Edition XBOX One & XBOX Series X|S"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "B4T3HLJ40PPN",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-17T10:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 27.99,
+                  "MSRP": 69.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Browse",
+                "Curate"
+              ],
+              "AvailabilityId": "9XGV1H6RP5DM",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-17T10:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 62.99,
+                  "MSRP": 69.99
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "9NJ6F163VF8C",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0010",
+      "Properties": {
+        "Category": "Sports",
+        "Categories": [
+          "Sports"
+        ],
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "EA SPORTS\u2122 Madden NFL 27"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0010",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "EA SPORTS\u2122 Madden NFL 27"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "9S5ZHRQ420XN",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-17T10:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 27.99,
+                  "MSRP": 69.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase",
+                "Browse",
+                "Curate"
+              ],
+              "AvailabilityId": "B0DJNL7FLWQG",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-17T10:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 62.99,
+                  "MSRP": 69.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Curate"
+              ],
+              "AvailabilityId": "9VK5091Q16NZ",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-17T10:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 0.0,
+                  "MSRP": 0.0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Sku": {
+            "SkuId": "0011",
+            "SkuType": "trial",
+            "Properties": {
+              "IsTrial": true
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "EA SPORTS\u2122 Madden NFL 27"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase"
+              ],
+              "AvailabilityId": "B3WL6SWZ8K7Z",
+              "Conditions": {
+                "EndDate": "9998-12-30T00:00:00.0000000Z",
+                "StartDate": "2026-08-06T18:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 0.0,
+                  "MSRP": 0.0
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "9PG7MTR0MVP9",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0010",
+      "Properties": {
+        "Category": "Action & adventure",
+        "Categories": null,
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "Tomb Raider: Definitive Survivor Trilogy"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0010",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "Tomb Raider: Definitive Survivor Trilogy"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "9WGDVQ630GZ4",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-17T10:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 9.99,
+                  "MSRP": 49.99
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "9P36PB4N42GW",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0010",
+      "Properties": {
+        "Category": "Shooter",
+        "Categories": null,
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "Call of Duty\u00ae: Modern Warfare\u00ae 4"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0010",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "Call of Duty\u00ae: Modern Warfare\u00ae 4"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "9NN4JCP560BM",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 48.99,
+                  "MSRP": 69.99
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "9MW10GX140N1",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0010",
+      "Properties": {
+        "Category": "Action & adventure",
+        "Categories": null,
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "Hogwarts Legacy: Digital Deluxe Edition"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0010",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "Hogwarts Legacy: Digital Deluxe Edition"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "B4JZJKVGWWG0",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-17T10:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Desktop"
+                    },
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 7.99,
+                  "MSRP": 79.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Browse",
+                "Curate"
+              ],
+              "AvailabilityId": "9MWHWVB67G5R",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-17T10:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Desktop"
+                    },
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 63.99,
+                  "MSRP": 79.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Browse",
+                "Curate"
+              ],
+              "AvailabilityId": "9SFD0D62FRQ5",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-17T10:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Desktop"
+                    },
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 63.99,
+                  "MSRP": 79.99
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "BPCL0TXCGJ1W",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0001",
+      "Properties": {
+        "Category": "Action & adventure",
+        "Categories": [
+          "Action & adventure",
+          "Role playing"
+        ],
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "Dying Light 2: Stay Human - Reloaded Edition"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0001",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "Dying Light 2: Stay Human - Reloaded Edition"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "9TFW5WFVT464",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 5.99,
+                  "MSRP": 59.99
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "9NWB32QGRKK5",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0010",
+      "Properties": {
+        "Category": "Sports",
+        "Categories": null,
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "EA SPORTS FC\u2122 27 Ultimate Edition XBOX One & XBOX Series X|S"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0010",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "EA SPORTS FC\u2122 27 Ultimate Edition XBOX One & XBOX Series X|S"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "B1ZDFHSSG630",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-17T10:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 39.99,
+                  "MSRP": 99.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Browse",
+                "Curate"
+              ],
+              "AvailabilityId": "9S6LR0XDTJMC",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-17T10:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 89.99,
+                  "MSRP": 99.99
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "9MVXMVT8ZKWC",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0010",
+      "Properties": {
+        "Category": "Action & adventure",
+        "Categories": [
+          "Action & adventure",
+          "Family & kids"
+        ],
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "Minecraft"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0010",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "Minecraft"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "9SSQSTZ66CHB",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 14.99,
+                  "MSRP": 19.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Curate"
+              ],
+              "AvailabilityId": "9WLHGN7SQQ9N",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 0.0,
+                  "MSRP": 0.0
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Purchase",
+                "Curate"
+              ],
+              "AvailabilityId": "B291WL5PWZ2J",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 0.0,
+                  "MSRP": 0.0
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "9NMKF7LPVX44",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0010",
+      "Properties": {
+        "Category": "Platformer",
+        "Categories": [
+          "Platformer",
+          "Action & adventure"
+        ],
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "PEAK"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0010",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "PEAK"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "B40TWZJCFBMV",
+              "Conditions": {
+                "EndDate": "2026-12-29T09:59:59.0000000Z",
+                "StartDate": "2026-12-22T00:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Desktop"
+                    },
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 7.99,
+                  "MSRP": 9.99
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "9NMFWR0NRLZS",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0010",
+      "Properties": {
+        "Category": "Action & adventure",
+        "Categories": [
+          "Action & adventure"
+        ],
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "Resident Evil Requiem"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0010",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "Resident Evil Requiem"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "9Z2T0D0N99VK",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-17T10:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 41.99,
+                  "MSRP": 69.99
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "BX3M8L83BBRW",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0001",
+      "Properties": {
+        "Category": "Role playing",
+        "Categories": [
+          "Role playing"
+        ],
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "Cyberpunk 2077"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0001",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "Cyberpunk 2077"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "9WCF6V8GDS86",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Desktop"
+                    },
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 17.99,
+                  "MSRP": 59.99
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ProductId": "C5FN9WF5Z4LH",
+      "ProductKind": "Game",
+      "ProductType": "Game",
+      "ProductFamily": "Games",
+      "PreferredSkuId": "0001",
+      "Properties": {
+        "Category": "Shooter",
+        "Categories": [
+          "Shooter"
+        ],
+        "IsDemo": false
+      },
+      "LocalizedProperties": [
+        {
+          "ProductTitle": "Space Invaders: IG"
+        }
+      ],
+      "DisplaySkuAvailabilities": [
+        {
+          "Sku": {
+            "SkuId": "0001",
+            "SkuType": "full",
+            "Properties": {
+              "IsTrial": false
+            },
+            "LocalizedProperties": [
+              {
+                "SkuTitle": "Space Invaders: IG"
+              }
+            ]
+          },
+          "Availabilities": [
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase",
+                "Browse",
+                "Curate",
+                "Redeem"
+              ],
+              "AvailabilityId": "9WVSQM6GQ2SR",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 1.49,
+                  "MSRP": 9.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase",
+                "Browse",
+                "Curate"
+              ],
+              "AvailabilityId": "B37CKKVL45H8",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 0.0,
+                  "MSRP": 9.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase",
+                "Browse",
+                "Curate"
+              ],
+              "AvailabilityId": "9TWNNX51C0MZ",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 0.0,
+                  "MSRP": 9.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase",
+                "Browse",
+                "Curate"
+              ],
+              "AvailabilityId": "9RCGGPGGC5SW",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 0.0,
+                  "MSRP": 9.99
+                }
+              }
+            },
+            {
+              "Actions": [
+                "Details",
+                "Fulfill",
+                "Purchase",
+                "Browse",
+                "Curate"
+              ],
+              "AvailabilityId": "B3KCH1NCCG6N",
+              "Conditions": {
+                "EndDate": "2027-01-07T09:59:59.0000000Z",
+                "StartDate": "2026-12-16T20:00:00.0000000Z",
+                "ClientConditions": {
+                  "AllowedPlatforms": [
+                    {
+                      "MaxVersion": 2147483647,
+                      "MinVersion": 0,
+                      "PlatformName": "Windows.Xbox"
+                    }
+                  ]
+                }
+              },
+              "OrderManagementData": {
+                "Price": {
+                  "CurrencyCode": "USD",
+                  "ListPrice": 0.0,
+                  "MSRP": 9.99
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

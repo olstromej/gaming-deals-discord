@@ -20,6 +20,7 @@ from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
 from deals_bot.prices import price_to_cents
 from deals_bot.sources.epic import EPIC_GRAPHQL_URL
+from deals_bot.sources.xbox import catalog_offer, parse_display_catalog
 from deals_bot.tracking import parse_time
 
 PACIFIC = ZoneInfo("America/Los_Angeles")
@@ -90,7 +91,7 @@ def known_end(deal: Deal) -> datetime | None:
         stamp = int(matched.group(1))
         if stamp > 0:
             return datetime.fromtimestamp(stamp, timezone.utc)
-    if deal.source == "epic" and deal.key:
+    if deal.source in {"epic", "xbox"} and deal.key:
         tail = deal.key.rsplit(":", 1)[-1]
         parsed = parse_time(tail)
         if parsed is not None:
@@ -233,6 +234,8 @@ def _live_offer(deal: Deal, client: HttpClient, config: Config) -> dict | None:
         return _playstation_offer(deal, client, config)
     if deal.source == "epic":
         return _epic_offer(deal, client)
+    if deal.source == "xbox":
+        return _xbox_offer(deal, client)
     return None
 
 
@@ -433,6 +436,57 @@ def _epic_offer(deal: Deal, client: HttpClient) -> dict | None:
         "free": free,
         "on_sale": on_sale,
     }
+
+
+def _xbox_offer(deal: Deal, client: HttpClient) -> dict | None:
+    product_id = deal.external_id or _xbox_product_id(deal.url)
+    if not product_id:
+        return None
+    if not hasattr(client, "get_json"):
+        return None
+    url = (
+        "https://displaycatalog.mp.microsoft.com/v7.0/products/"
+        f"{product_id}?market=US&languages=en-US&fieldsTemplate=Details"
+    )
+    payload = client.get_json(url)
+    products = parse_display_catalog(payload)
+    product = products.get(product_id)
+    if product is None and len(products) == 1:
+        product = next(iter(products.values()))
+    if not isinstance(product, dict):
+        return None
+    offer = catalog_offer(product)
+    if offer is None:
+        return {
+            "price_cents": None,
+            "ends_at": None,
+            "free": False,
+            "on_sale": False,
+        }
+    sale_cents = _as_int(round(float(offer["sale_price"]) * 100))
+    original_cents = _as_int(round(float(offer["original_price"]) * 100))
+    ends_at = offer.get("ends_at")
+    on_sale = (
+        sale_cents is not None
+        and original_cents is not None
+        and original_cents > 0
+        and sale_cents < original_cents
+    )
+    return {
+        "price_cents": sale_cents,
+        "ends_at": ends_at,
+        "free": sale_cents == 0,
+        "on_sale": on_sale,
+    }
+
+
+def _xbox_product_id(url: str) -> str | None:
+    matched = re.search(
+        r"(?:xbox\.com/[^/]+/games/store/[^/]+/|microsoft\.com/store/productId/)([A-Za-z0-9]+)",
+        url or "",
+        re.IGNORECASE,
+    )
+    return matched.group(1) if matched else None
 
 
 def _epic_ids(deal: Deal) -> tuple[str | None, str | None]:

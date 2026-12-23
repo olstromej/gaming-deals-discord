@@ -32,6 +32,9 @@ class Config:
     epic_min_discount_percent: int = 40
     epic_min_original_price_cents: int = 1000
     epic_max_topseller_rank: int = 100
+    xbox_max_deals: int = 3
+    xbox_min_discount_percent: int = 40
+    xbox_min_original_price_cents: int = 1000
     min_metacritic: int = 75
     ps_max_bestseller_rank: int = 200
     state_path: str = "state/seen.json"
@@ -133,14 +136,16 @@ def load_config(
     steam = data.get("steam") or {}
     playstation = data.get("playstation") or {}
     epic = data.get("epic") or {}
+    xbox = data.get("xbox") or {}
     discord = data.get("discord") or {}
     if (
         not isinstance(steam, dict)
         or not isinstance(playstation, dict)
         or not isinstance(epic, dict)
+        or not isinstance(xbox, dict)
         or not isinstance(discord, dict)
     ):
-        raise DealsError("steam, playstation, epic, and discord config values must be objects")
+        raise DealsError("steam, playstation, epic, xbox, and discord config values must be objects")
 
     enable_deals = _as_bool(data.get("enable_deals", True), "enable_deals")
     if "ENABLE_DEALS" in env:
@@ -240,6 +245,22 @@ def load_config(
     if epic_rank < 0:
         raise DealsError("epic.max_topseller_rank cannot be negative")
 
+    xbox_cap = _require_int(xbox.get("max_deals", 3), "xbox.max_deals")
+    if env.get("XBOX_MAX_DEALS"):
+        xbox_cap = _require_int(env["XBOX_MAX_DEALS"], "XBOX_MAX_DEALS")
+    if xbox_cap < 0:
+        raise DealsError("xbox.max_deals cannot be negative")
+
+    xbox_discount = _require_int(xbox.get("min_discount_percent", 40), "xbox.min_discount_percent")
+    if env.get("XBOX_MIN_DISCOUNT_PERCENT"):
+        xbox_discount = _require_int(env["XBOX_MIN_DISCOUNT_PERCENT"], "XBOX_MIN_DISCOUNT_PERCENT")
+    if xbox_discount < 1 or xbox_discount > 99:
+        raise DealsError("xbox.min_discount_percent must be from 1 to 99")
+
+    xbox_price = dollars_to_cents(xbox.get("min_original_price", 10), "xbox.min_original_price")
+    if env.get("XBOX_MIN_ORIGINAL_PRICE"):
+        xbox_price = dollars_to_cents(env["XBOX_MIN_ORIGINAL_PRICE"], "XBOX_MIN_ORIGINAL_PRICE")
+
     metacritic = _require_int(data.get("min_metacritic", 75), "min_metacritic")
     if env.get("MIN_METACRITIC"):
         metacritic = _require_int(env["MIN_METACRITIC"], "MIN_METACRITIC")
@@ -307,6 +328,9 @@ def load_config(
         epic_min_discount_percent=epic_discount,
         epic_min_original_price_cents=epic_price,
         epic_max_topseller_rank=epic_rank,
+        xbox_max_deals=xbox_cap,
+        xbox_min_discount_percent=xbox_discount,
+        xbox_min_original_price_cents=xbox_price,
         min_metacritic=metacritic,
         ps_max_bestseller_rank=bestseller_rank,
         state_path=state,

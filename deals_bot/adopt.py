@@ -29,6 +29,10 @@ _FREE = re.compile(
 _STEAM_APP = re.compile(r"store\.steampowered\.com/app/(\d+)")
 _PS_PRODUCT = re.compile(r"store\.playstation\.com/[^/]+/product/([^/?#]+)")
 _EPIC_SLUG = re.compile(r"store\.epicgames\.com/[^/]+/(?:p|bundles)/([^/?#]+)")
+_XBOX_PRODUCT = re.compile(
+    r"(?:xbox\.com/[^/]+/games/store/[^/]+/|microsoft\.com/(?:[^/]+/)?(?:store/)?(?:p/[^/]+/|productId/)?)([A-Za-z0-9]{12})",
+    re.IGNORECASE,
+)
 _ENDS = re.compile(
     r"Ends (?P<mon>[A-Za-z]{3}) (?P<day>\d{1,2}), (?P<year>\d{4}) at "
     r"(?P<hour>\d{1,2}):(?P<minute>\d{2}) (?P<ampm>AM|PM) ET"
@@ -247,6 +251,7 @@ def _match_block(heading: str, block: str, shared_end: datetime | None, state: S
 def _match_seen_key(heading: str, title: str, url: str, parsed, state: State) -> str:
     steam = _STEAM_APP.search(url)
     playstation = _PS_PRODUCT.search(url)
+    xbox = _XBOX_PRODUCT.search(url)
     discount = parsed.groupdict().get("discount")
     candidates: list[str] = []
     if steam:
@@ -261,6 +266,20 @@ def _match_seen_key(heading: str, title: str, url: str, parsed, state: State) ->
             discounted = [key for key in candidates if key.endswith(f":{discount}")]
             if discounted:
                 candidates = discounted
+    elif xbox or "Xbox" in heading:
+        product_id = xbox.group(1) if xbox else ""
+        prefix = f"xbox-deal:{product_id}:" if product_id else "xbox-deal:"
+        candidates = [key for key in state.seen if key.startswith(prefix)]
+        if not candidates:
+            candidates = [
+                key
+                for key, value in state.seen.items()
+                if value.get("source") == "xbox" and value.get("title") == title
+            ]
+        if discount:
+            narrowed = [key for key in candidates if f":{discount}:" in key]
+            if narrowed:
+                candidates = narrowed
     else:
         source = "epic"
         candidates = [
@@ -295,6 +314,8 @@ def _source_kind(heading: str, url: str) -> tuple[str, str, str]:
         return "steam", kind, "Steam"
     if "PlayStation" in heading or "playstation.com" in url:
         return "ps_store", kind, "PlayStation 5"
+    if "Xbox" in heading or "xbox.com" in url or "microsoft.com" in url:
+        return "xbox", kind, "Xbox"
     return "epic", kind, "Epic Games Store"
 
 
@@ -305,6 +326,12 @@ def _external_id(source: str, url: str, key: str) -> str:
     if source == "ps_store":
         matched = _PS_PRODUCT.search(url)
         return matched.group(1) if matched else ""
+    if source == "xbox":
+        matched = _XBOX_PRODUCT.search(url)
+        if matched:
+            return matched.group(1)
+        parts = key.split(":")
+        return parts[1] if len(parts) >= 2 else key
     parts = key.split(":")
     if len(parts) >= 3:
         return f"{parts[1]}:{parts[2]}"

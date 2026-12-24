@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-24T05:47:18Z",
+  "last_full_check": "2026-12-24T06:47:18Z",
   "seen": {
     "epic-deal:b0cd075465c44f87be3b505ac04a2e46:331226ba7c944720baa99103cb1fe80c:50:2027-01-07T16:00:00Z": {
       "title": "Grand Theft Auto V Enhanced",
@@ -240,13 +240,13 @@
           "review_count": null,
           "review_label": null,
           "percent_positive": null,
-          "popularity": 28
+          "popularity": 29
         },
         {
-          "key": "psn:UP6312-PPSA17525_00-0219247498273183:75",
-          "external_id": "UP6312-PPSA17525_00-0219247498273183",
-          "title": "Gears of War: Reloaded",
-          "platform": "PS5",
+          "key": "psn:UP0102-PPSA07411_00-RE4RMAINGAME0000:75",
+          "external_id": "UP0102-PPSA07411_00-RE4RMAINGAME0000",
+          "title": "Resident Evil 4",
+          "platform": "PS4, PS5",
           "source": "ps_store",
           "kind": "deal",
           "price": "$9.99",
@@ -254,7 +254,7 @@
           "discount_percent": 75,
           "ends_at": "2027-01-09T07:59:00Z",
           "ends_label": null,
-          "url": "https://store.playstation.com/en-us/product/UP6312-PPSA17525_00-0219247498273183",
+          "url": "https://store.playstation.com/en-us/product/UP0102-PPSA07411_00-RE4RMAINGAME0000",
           "blurb": "PlayStation Store deal in the US.",
           "original_price_cents": 3999,
           "review_count": null,
@@ -397,7 +397,7 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 59714,
+          "review_count": 59715,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
           "popularity": 14
@@ -417,7 +417,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 410190,
+          "review_count": 410201,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 15
@@ -437,7 +437,7 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 333235,
+          "review_count": 333242,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 21
@@ -457,7 +457,7 @@
           "url": "https://store.steampowered.com/app/1771300",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 70561,
+          "review_count": 70566,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 29
@@ -477,7 +477,7 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 88652,
+          "review_count": 88657,
           "review_label": "Very Positive",
           "percent_positive": 82,
           "popularity": 30

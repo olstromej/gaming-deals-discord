@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-25T15:47:22Z",
+  "last_full_check": "2026-12-25T16:47:19Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -42,6 +42,11 @@
       "title": "Fortune Seller",
       "source": "epic",
       "seen_at": "2026-12-23T16:48:28Z"
+    },
+    "epic:d5241c76f178492ea1540fce45616757:b147a2be906141109b85a94b5a8d54e0:2026-12-25T16:00:00Z:2026-12-26T16:00:00Z": {
+      "title": "DEATHLOOP",
+      "source": "epic",
+      "seen_at": "2026-12-25T16:48:42Z"
     },
     "epic:d5241c76f178492ea1540fce45616757:b2472cbf4aba450cb3b11381e23636a8:2026-12-22T16:00:00Z:2026-12-23T16:00:00Z": {
       "title": "Dungeon Clawler",
@@ -191,18 +196,18 @@
           "popularity": null
         },
         {
-          "key": "epic:d5241c76f178492ea1540fce45616757:b515df1279a240a493e3841f3e6a0dc3:2026-12-24T16:00:00Z:2026-12-25T16:00:00Z",
-          "external_id": "d5241c76f178492ea1540fce45616757:b515df1279a240a493e3841f3e6a0dc3",
-          "title": "Sea of Stars: Sunset Edition",
+          "key": "epic:d5241c76f178492ea1540fce45616757:b147a2be906141109b85a94b5a8d54e0:2026-12-25T16:00:00Z:2026-12-26T16:00:00Z",
+          "external_id": "d5241c76f178492ea1540fce45616757:b147a2be906141109b85a94b5a8d54e0",
+          "title": "DEATHLOOP",
           "platform": "Epic Games Store",
           "source": "epic",
           "kind": "free_to_keep",
           "price": "Free",
           "original_price": null,
           "discount_percent": 100,
-          "ends_at": "2026-12-25T16:00:00Z",
+          "ends_at": "2026-12-26T16:00:00Z",
           "ends_label": null,
-          "url": "https://store.epicgames.com/en-US/p/sea-of-stars-sunset-edition-c9cf97",
+          "url": "https://store.epicgames.com/en-US/p/deathloop",
           "blurb": "Temporarily free to keep on the Epic Games Store.",
           "original_price_cents": null,
           "review_count": null,
@@ -432,10 +437,10 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 333516,
+          "review_count": 333523,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 16
+          "popularity": 15
         },
         {
           "key": "steam-deal:3764200:1799085600",
@@ -452,10 +457,10 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 59771,
+          "review_count": 59772,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
-          "popularity": 17
+          "popularity": 16
         },
         {
           "key": "steam-deal:252490:1799085600",
@@ -472,7 +477,7 @@
           "url": "https://store.steampowered.com/app/252490",
           "blurb": "Steam deal.",
           "original_price_cents": 3999,
-          "review_count": 537891,
+          "review_count": 537897,
           "review_label": "Very Positive",
           "percent_positive": 86,
           "popularity": 22
@@ -492,10 +497,10 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 88744,
+          "review_count": 88750,
           "review_label": "Very Positive",
           "percent_positive": 82,
-          "popularity": 26
+          "popularity": 25
         }
       ],
       "paid_layout": 2

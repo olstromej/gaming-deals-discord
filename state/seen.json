@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-25T21:47:15Z",
+  "last_full_check": "2026-12-25T22:47:16Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -127,6 +127,11 @@
       "title": "Resident Evil Requiem",
       "source": "steam",
       "seen_at": "2026-12-23T02:48:34Z"
+    },
+    "steam-deal:3768760:1799085600": {
+      "title": "007 First Light",
+      "source": "steam",
+      "seen_at": "2026-12-25T22:48:29Z"
     },
     "steam-playtest:1540720": {
       "title": "Forgery Craft",
@@ -303,6 +308,26 @@
           "popularity": 1
         },
         {
+          "key": "epic-deal:b0cd075465c44f87be3b505ac04a2e46:331226ba7c944720baa99103cb1fe80c:50:2027-01-07T16:00:00Z",
+          "external_id": "b0cd075465c44f87be3b505ac04a2e46:331226ba7c944720baa99103cb1fe80c",
+          "title": "Grand Theft Auto V Enhanced",
+          "platform": "Epic Games Store",
+          "source": "epic",
+          "kind": "deal",
+          "price": "$14.99",
+          "original_price": "$29.99",
+          "discount_percent": 50,
+          "ends_at": "2027-01-07T16:00:00Z",
+          "ends_label": null,
+          "url": "https://store.epicgames.com/en-US/p/grand-theft-auto-v",
+          "blurb": "Epic Games Store deal.",
+          "original_price_cents": 2999,
+          "review_count": null,
+          "review_label": null,
+          "percent_positive": null,
+          "popularity": 2
+        },
+        {
           "key": "epic-deal:c4763f236d08423eb47b4c3008779c84:a7364ebfa54147f1b90f78a81c8093f7:70:2027-01-07T16:00:00Z",
           "external_id": "c4763f236d08423eb47b4c3008779c84:a7364ebfa54147f1b90f78a81c8093f7",
           "title": "Alan Wake 2",
@@ -321,26 +346,6 @@
           "review_label": null,
           "percent_positive": null,
           "popularity": 5
-        },
-        {
-          "key": "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z",
-          "external_id": "611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8",
-          "title": "Dead by Daylight",
-          "platform": "Epic Games Store",
-          "source": "epic",
-          "kind": "deal",
-          "price": "$7.99",
-          "original_price": "$19.99",
-          "discount_percent": 60,
-          "ends_at": "2027-01-07T16:00:00Z",
-          "ends_label": null,
-          "url": "https://store.epicgames.com/en-US/p/dead-by-daylight",
-          "blurb": "Epic Games Store deal.",
-          "original_price_cents": 1999,
-          "review_count": null,
-          "review_label": null,
-          "percent_positive": null,
-          "popularity": 7
         },
         {
           "key": "xbox-deal:9NB8Z7TGS7LB:60:2027-01-07T09:59:59Z",
@@ -417,7 +422,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 410476,
+          "review_count": 410497,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 9
@@ -437,10 +442,10 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 333573,
+          "review_count": 333589,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 16
+          "popularity": 17
         },
         {
           "key": "steam-deal:3764200:1799085600",
@@ -457,10 +462,10 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 59780,
+          "review_count": 59784,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
-          "popularity": 19
+          "popularity": 18
         },
         {
           "key": "steam-deal:252490:1799085600",
@@ -480,26 +485,26 @@
           "review_count": 537934,
           "review_label": "Very Positive",
           "percent_positive": 86,
-          "popularity": 20
+          "popularity": 21
         },
         {
-          "key": "steam-deal:3240220:1799085600",
-          "external_id": "3240220",
-          "title": "Grand Theft Auto V Enhanced",
+          "key": "steam-deal:3768760:1799085600",
+          "external_id": "3768760",
+          "title": "007 First Light",
           "platform": "Steam",
           "source": "steam",
           "kind": "deal",
-          "price": "$14.99",
-          "original_price": "$29.99",
+          "price": "$34.99",
+          "original_price": "$69.99",
           "discount_percent": 50,
           "ends_at": "2027-01-04T18:00:00Z",
           "ends_label": null,
-          "url": "https://store.steampowered.com/app/3240220",
+          "url": "https://store.steampowered.com/app/3768760",
           "blurb": "Steam deal.",
-          "original_price_cents": 2999,
-          "review_count": 88764,
+          "original_price_cents": 6999,
+          "review_count": 23515,
           "review_label": "Very Positive",
-          "percent_positive": 82,
+          "percent_positive": 89,
           "popularity": 28
         }
       ],

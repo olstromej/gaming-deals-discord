@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-25T08:47:18Z",
+  "last_full_check": "2026-12-25T09:47:17Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -335,7 +335,7 @@
           "review_count": null,
           "review_label": null,
           "percent_positive": null,
-          "popularity": 6
+          "popularity": 7
         },
         {
           "key": "xbox-deal:9NB8Z7TGS7LB:60:2027-01-07T09:59:59Z",
@@ -412,7 +412,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 410376,
+          "review_count": 410383,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 9
@@ -432,10 +432,10 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 59760,
+          "review_count": 59762,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
-          "popularity": 13
+          "popularity": 15
         },
         {
           "key": "steam-deal:1174180:1799085600",
@@ -452,7 +452,7 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 333453,
+          "review_count": 333461,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 19
@@ -472,7 +472,7 @@
           "url": "https://store.steampowered.com/app/252490",
           "blurb": "Steam deal.",
           "original_price_cents": 3999,
-          "review_count": 537875,
+          "review_count": 537878,
           "review_label": "Very Positive",
           "percent_positive": 86,
           "popularity": 22
@@ -492,7 +492,7 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 88724,
+          "review_count": 88732,
           "review_label": "Very Positive",
           "percent_positive": 82,
           "popularity": 23

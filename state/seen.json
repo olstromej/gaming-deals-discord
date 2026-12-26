@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-26T15:47:17Z",
+  "last_full_check": "2026-12-26T16:47:19Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -42,6 +42,11 @@
       "title": "Fortune Seller",
       "source": "epic",
       "seen_at": "2026-12-23T16:48:28Z"
+    },
+    "epic:d5241c76f178492ea1540fce45616757:a8e2ea044b3940f5ac72d4a6b287f3b4:2026-12-26T16:00:00Z:2026-12-27T16:00:00Z": {
+      "title": "UNBEATABLE",
+      "source": "epic",
+      "seen_at": "2026-12-26T16:48:51Z"
     },
     "epic:d5241c76f178492ea1540fce45616757:b147a2be906141109b85a94b5a8d54e0:2026-12-25T16:00:00Z:2026-12-26T16:00:00Z": {
       "title": "DEATHLOOP",
@@ -199,6 +204,26 @@
           "ends_label": "Tuesday, December 1 to Monday January 4",
           "url": "https://blog.playstation.com/2026/11/25/playstation-plus-monthly-games-for-december-tony-hawks-pro-skater-34-dragon-ball-xenoverse-2-amnesia-the-bunker/",
           "blurb": "\u2022 Tony Hawk\u2019s Pro Skater 3+4 (PS5, PS4)\n\u2022 Dragon Ball Xenoverse 2 (PS5, PS4)\n\u2022 Amnesia: The Bunker (PS4)",
+          "original_price_cents": null,
+          "review_count": null,
+          "review_label": null,
+          "percent_positive": null,
+          "popularity": null
+        },
+        {
+          "key": "epic:d5241c76f178492ea1540fce45616757:a8e2ea044b3940f5ac72d4a6b287f3b4:2026-12-26T16:00:00Z:2026-12-27T16:00:00Z",
+          "external_id": "d5241c76f178492ea1540fce45616757:a8e2ea044b3940f5ac72d4a6b287f3b4",
+          "title": "UNBEATABLE",
+          "platform": "Epic Games Store",
+          "source": "epic",
+          "kind": "free_to_keep",
+          "price": "Free",
+          "original_price": null,
+          "discount_percent": 100,
+          "ends_at": "2026-12-27T16:00:00Z",
+          "ends_label": null,
+          "url": "https://store.epicgames.com/en-US/p/unbeatable-e0ea49",
+          "blurb": "Temporarily free to keep on the Epic Games Store.",
           "original_price_cents": null,
           "review_count": null,
           "review_label": null,
@@ -407,7 +432,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 410645,
+          "review_count": 410655,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 9
@@ -427,10 +452,10 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 333713,
+          "review_count": 333727,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 15
+          "popularity": 16
         },
         {
           "key": "steam-deal:3764200:1799085600",
@@ -467,7 +492,7 @@
           "url": "https://store.steampowered.com/app/252490",
           "blurb": "Steam deal.",
           "original_price_cents": 3999,
-          "review_count": 538022,
+          "review_count": 538025,
           "review_label": "Very Positive",
           "percent_positive": 86,
           "popularity": 24
@@ -487,7 +512,7 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 88836,
+          "review_count": 88842,
           "review_label": "Very Positive",
           "percent_positive": 82,
           "popularity": 28

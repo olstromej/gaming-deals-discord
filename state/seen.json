@@ -204,26 +204,6 @@
           "review_label": null,
           "percent_positive": null,
           "popularity": null
-        },
-        {
-          "key": "epic:d5241c76f178492ea1540fce45616757:b147a2be906141109b85a94b5a8d54e0:2026-12-25T16:00:00Z:2026-12-26T16:00:00Z",
-          "external_id": "d5241c76f178492ea1540fce45616757:b147a2be906141109b85a94b5a8d54e0",
-          "title": "DEATHLOOP",
-          "platform": "Epic Games Store",
-          "source": "epic",
-          "kind": "free_to_keep",
-          "price": "Free",
-          "original_price": null,
-          "discount_percent": 100,
-          "ends_at": "2026-12-26T16:00:00Z",
-          "ends_label": null,
-          "url": "https://store.epicgames.com/en-US/p/deathloop",
-          "blurb": "Temporarily free to keep on the Epic Games Store.",
-          "original_price_cents": null,
-          "review_count": null,
-          "review_label": null,
-          "percent_positive": null,
-          "popularity": null
         }
       ]
     },

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-27T15:47:18Z",
+  "last_full_check": "2026-12-27T16:47:18Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -62,6 +62,11 @@
       "title": "Sea of Stars: Sunset Edition",
       "source": "epic",
       "seen_at": "2026-12-24T16:48:32Z"
+    },
+    "epic:d5241c76f178492ea1540fce45616757:c44e9c5a41fd409baca8acb28887ecd8:2026-12-27T16:00:00Z:2026-12-28T16:00:00Z": {
+      "title": "Monument Valley 3",
+      "source": "epic",
+      "seen_at": "2026-12-27T16:48:42Z"
     },
     "psn:UP0006-PPSA02342_00-ITTAKESTWORETAIL:80": {
       "title": "It Takes Two PS4\u2122 & PS5\u2122",
@@ -211,18 +216,18 @@
           "popularity": null
         },
         {
-          "key": "epic:d5241c76f178492ea1540fce45616757:a8e2ea044b3940f5ac72d4a6b287f3b4:2026-12-26T16:00:00Z:2026-12-27T16:00:00Z",
-          "external_id": "d5241c76f178492ea1540fce45616757:a8e2ea044b3940f5ac72d4a6b287f3b4",
-          "title": "UNBEATABLE",
+          "key": "epic:d5241c76f178492ea1540fce45616757:c44e9c5a41fd409baca8acb28887ecd8:2026-12-27T16:00:00Z:2026-12-28T16:00:00Z",
+          "external_id": "d5241c76f178492ea1540fce45616757:c44e9c5a41fd409baca8acb28887ecd8",
+          "title": "Monument Valley 3",
           "platform": "Epic Games Store",
           "source": "epic",
           "kind": "free_to_keep",
           "price": "Free",
           "original_price": null,
           "discount_percent": 100,
-          "ends_at": "2026-12-27T16:00:00Z",
+          "ends_at": "2026-12-28T16:00:00Z",
           "ends_label": null,
-          "url": "https://store.epicgames.com/en-US/p/unbeatable-e0ea49",
+          "url": "https://store.epicgames.com/en-US/p/monument-valley-3-e8f642",
           "blurb": "Temporarily free to keep on the Epic Games Store.",
           "original_price_cents": null,
           "review_count": null,
@@ -432,10 +437,10 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 410862,
+          "review_count": 410871,
           "review_label": "Very Positive",
           "percent_positive": 89,
-          "popularity": 11
+          "popularity": 10
         },
         {
           "key": "steam-deal:1174180:1799085600",
@@ -452,7 +457,7 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 333951,
+          "review_count": 333971,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 16
@@ -472,7 +477,7 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 88928,
+          "review_count": 88932,
           "review_label": "Very Positive",
           "percent_positive": 82,
           "popularity": 22
@@ -492,7 +497,7 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 59888,
+          "review_count": 59890,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
           "popularity": 24
@@ -512,7 +517,7 @@
           "url": "https://store.steampowered.com/app/252490",
           "blurb": "Steam deal.",
           "original_price_cents": 3999,
-          "review_count": 538150,
+          "review_count": 538155,
           "review_label": "Very Positive",
           "percent_positive": 86,
           "popularity": 25

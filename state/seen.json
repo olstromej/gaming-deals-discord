@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-27T20:47:17Z",
+  "last_full_check": "2026-12-27T21:47:17Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -437,10 +437,10 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 410908,
+          "review_count": 410920,
           "review_label": "Very Positive",
           "percent_positive": 89,
-          "popularity": 10
+          "popularity": 11
         },
         {
           "key": "steam-deal:1174180:1799085600",
@@ -457,10 +457,10 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 334004,
+          "review_count": 334021,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 15
+          "popularity": 16
         },
         {
           "key": "steam-deal:252490:1799085600",
@@ -477,7 +477,7 @@
           "url": "https://store.steampowered.com/app/252490",
           "blurb": "Steam deal.",
           "original_price_cents": 3999,
-          "review_count": 538174,
+          "review_count": 538188,
           "review_label": "Very Positive",
           "percent_positive": 86,
           "popularity": 24
@@ -497,7 +497,7 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 59906,
+          "review_count": 59910,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
           "popularity": 26
@@ -517,7 +517,7 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 88956,
+          "review_count": 88960,
           "review_label": "Very Positive",
           "percent_positive": 82,
           "popularity": 27

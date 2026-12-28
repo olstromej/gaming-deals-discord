@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-28T05:47:17Z",
+  "last_full_check": "2026-12-28T06:47:32Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -437,7 +437,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 411023,
+          "review_count": 411032,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 12
@@ -457,7 +457,7 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 334092,
+          "review_count": 334105,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 18
@@ -477,30 +477,10 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 59938,
+          "review_count": 59939,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
           "popularity": 24
-        },
-        {
-          "key": "steam-deal:3240220:1799085600",
-          "external_id": "3240220",
-          "title": "Grand Theft Auto V Enhanced",
-          "platform": "Steam",
-          "source": "steam",
-          "kind": "deal",
-          "price": "$14.99",
-          "original_price": "$29.99",
-          "discount_percent": 50,
-          "ends_at": "2027-01-04T18:00:00Z",
-          "ends_label": null,
-          "url": "https://store.steampowered.com/app/3240220",
-          "blurb": "Steam deal.",
-          "original_price_cents": 2999,
-          "review_count": 88982,
-          "review_label": "Very Positive",
-          "percent_positive": 82,
-          "popularity": 25
         },
         {
           "key": "steam-deal:252490:1799085600",
@@ -520,6 +500,26 @@
           "review_count": 538228,
           "review_label": "Very Positive",
           "percent_positive": 86,
+          "popularity": 25
+        },
+        {
+          "key": "steam-deal:3240220:1799085600",
+          "external_id": "3240220",
+          "title": "Grand Theft Auto V Enhanced",
+          "platform": "Steam",
+          "source": "steam",
+          "kind": "deal",
+          "price": "$14.99",
+          "original_price": "$29.99",
+          "discount_percent": 50,
+          "ends_at": "2027-01-04T18:00:00Z",
+          "ends_label": null,
+          "url": "https://store.steampowered.com/app/3240220",
+          "blurb": "Steam deal.",
+          "original_price_cents": 2999,
+          "review_count": 88984,
+          "review_label": "Very Positive",
+          "percent_positive": 82,
           "popularity": 26
         }
       ],

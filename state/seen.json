@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-28T15:47:19Z",
+  "last_full_check": "2026-12-28T16:47:32Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -42,6 +42,11 @@
       "title": "Fortune Seller",
       "source": "epic",
       "seen_at": "2026-12-23T16:48:28Z"
+    },
+    "epic:d5241c76f178492ea1540fce45616757:a531d855e14041518358f2d1f743adde:2026-12-28T16:00:00Z:2026-12-29T16:00:00Z": {
+      "title": "Alien: Isolation",
+      "source": "epic",
+      "seen_at": "2026-12-28T16:48:45Z"
     },
     "epic:d5241c76f178492ea1540fce45616757:a8e2ea044b3940f5ac72d4a6b287f3b4:2026-12-26T16:00:00Z:2026-12-27T16:00:00Z": {
       "title": "UNBEATABLE",
@@ -216,18 +221,18 @@
           "popularity": null
         },
         {
-          "key": "epic:d5241c76f178492ea1540fce45616757:c44e9c5a41fd409baca8acb28887ecd8:2026-12-27T16:00:00Z:2026-12-28T16:00:00Z",
-          "external_id": "d5241c76f178492ea1540fce45616757:c44e9c5a41fd409baca8acb28887ecd8",
-          "title": "Monument Valley 3",
+          "key": "epic:d5241c76f178492ea1540fce45616757:a531d855e14041518358f2d1f743adde:2026-12-28T16:00:00Z:2026-12-29T16:00:00Z",
+          "external_id": "d5241c76f178492ea1540fce45616757:a531d855e14041518358f2d1f743adde",
+          "title": "Alien: Isolation",
           "platform": "Epic Games Store",
           "source": "epic",
           "kind": "free_to_keep",
           "price": "Free",
           "original_price": null,
           "discount_percent": 100,
-          "ends_at": "2026-12-28T16:00:00Z",
+          "ends_at": "2026-12-29T16:00:00Z",
           "ends_label": null,
-          "url": "https://store.epicgames.com/en-US/p/monument-valley-3-e8f642",
+          "url": "https://store.epicgames.com/en-US/p/alien-isolation",
           "blurb": "Temporarily free to keep on the Epic Games Store.",
           "original_price_cents": null,
           "review_count": null,
@@ -437,7 +442,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 411080,
+          "review_count": 411089,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 12
@@ -457,7 +462,7 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 334186,
+          "review_count": 334194,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 17
@@ -477,30 +482,10 @@
           "url": "https://store.steampowered.com/app/252490",
           "blurb": "Steam deal.",
           "original_price_cents": 3999,
-          "review_count": 538253,
+          "review_count": 538256,
           "review_label": "Very Positive",
           "percent_positive": 86,
           "popularity": 21
-        },
-        {
-          "key": "steam-deal:3240220:1799085600",
-          "external_id": "3240220",
-          "title": "Grand Theft Auto V Enhanced",
-          "platform": "Steam",
-          "source": "steam",
-          "kind": "deal",
-          "price": "$14.99",
-          "original_price": "$29.99",
-          "discount_percent": 50,
-          "ends_at": "2027-01-04T18:00:00Z",
-          "ends_label": null,
-          "url": "https://store.steampowered.com/app/3240220",
-          "blurb": "Steam deal.",
-          "original_price_cents": 2999,
-          "review_count": 89004,
-          "review_label": "Very Positive",
-          "percent_positive": 82,
-          "popularity": 25
         },
         {
           "key": "steam-deal:1771300:1799085600",
@@ -517,9 +502,29 @@
           "url": "https://store.steampowered.com/app/1771300",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 70719,
+          "review_count": 70723,
           "review_label": "Very Positive",
           "percent_positive": 92,
+          "popularity": 25
+        },
+        {
+          "key": "steam-deal:3240220:1799085600",
+          "external_id": "3240220",
+          "title": "Grand Theft Auto V Enhanced",
+          "platform": "Steam",
+          "source": "steam",
+          "kind": "deal",
+          "price": "$14.99",
+          "original_price": "$29.99",
+          "discount_percent": 50,
+          "ends_at": "2027-01-04T18:00:00Z",
+          "ends_label": null,
+          "url": "https://store.steampowered.com/app/3240220",
+          "blurb": "Steam deal.",
+          "original_price_cents": 2999,
+          "review_count": 89006,
+          "review_label": "Very Positive",
+          "percent_positive": 82,
           "popularity": 26
         }
       ],

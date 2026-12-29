@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-29T06:47:33Z",
+  "last_full_check": "2026-12-29T07:47:17Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -305,7 +305,7 @@
           "review_count": null,
           "review_label": null,
           "percent_positive": null,
-          "popularity": 69
+          "popularity": 70
         },
         {
           "key": "epic-deal:e7f4ac33ff3d4ce4b243075f0b5dba84:e6a2f923552f4d82b323ea2e03a261e1:60:2027-01-07T16:00:00Z",
@@ -442,10 +442,10 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 411234,
+          "review_count": 411242,
           "review_label": "Very Positive",
           "percent_positive": 89,
-          "popularity": 13
+          "popularity": 12
         },
         {
           "key": "steam-deal:1174180:1799085600",
@@ -462,10 +462,10 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 334342,
+          "review_count": 334345,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 18
+          "popularity": 17
         },
         {
           "key": "steam-deal:252490:1799085600",
@@ -502,7 +502,7 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 60002,
+          "review_count": 60005,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
           "popularity": 25
@@ -525,7 +525,7 @@
           "review_count": 89059,
           "review_label": "Very Positive",
           "percent_positive": 82,
-          "popularity": 27
+          "popularity": 26
         }
       ],
       "paid_layout": 2

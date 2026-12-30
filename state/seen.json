@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-30T19:47:22Z",
+  "last_full_check": "2026-12-30T20:47:18Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -482,10 +482,10 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 411500,
+          "review_count": 411509,
           "review_label": "Very Positive",
           "percent_positive": 89,
-          "popularity": 13
+          "popularity": 12
         },
         {
           "key": "steam-deal:1174180:1799085600",
@@ -525,27 +525,7 @@
           "review_count": 538463,
           "review_label": "Very Positive",
           "percent_positive": 86,
-          "popularity": 23
-        },
-        {
-          "key": "steam-deal:227300:1799085600",
-          "external_id": "227300",
-          "title": "Euro Truck Simulator 2",
-          "platform": "Steam",
-          "source": "steam",
-          "kind": "deal",
-          "price": "$4.99",
-          "original_price": "$19.99",
-          "discount_percent": 75,
-          "ends_at": "2027-01-04T18:00:00Z",
-          "ends_label": null,
-          "url": "https://store.steampowered.com/app/227300",
-          "blurb": "Steam deal.",
-          "original_price_cents": 1999,
-          "review_count": 149589,
-          "review_label": "Overwhelmingly Positive",
-          "percent_positive": 97,
-          "popularity": 26
+          "popularity": 24
         },
         {
           "key": "steam-deal:3764200:1799085600",
@@ -562,10 +542,30 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 60103,
+          "review_count": 60106,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
           "popularity": 27
+        },
+        {
+          "key": "steam-deal:227300:1799085600",
+          "external_id": "227300",
+          "title": "Euro Truck Simulator 2",
+          "platform": "Steam",
+          "source": "steam",
+          "kind": "deal",
+          "price": "$4.99",
+          "original_price": "$19.99",
+          "discount_percent": 75,
+          "ends_at": "2027-01-04T18:00:00Z",
+          "ends_label": null,
+          "url": "https://store.steampowered.com/app/227300",
+          "blurb": "Steam deal.",
+          "original_price_cents": 1999,
+          "review_count": 149596,
+          "review_label": "Overwhelmingly Positive",
+          "percent_positive": 97,
+          "popularity": 28
         }
       ],
       "paid_layout": 2

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-30T21:47:38Z",
+  "last_full_check": "2026-12-30T22:47:16Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -482,7 +482,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 411509,
+          "review_count": 411528,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 12
@@ -502,10 +502,10 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 334683,
+          "review_count": 334729,
           "review_label": "Very Positive",
           "percent_positive": 92,
-          "popularity": 17
+          "popularity": 18
         },
         {
           "key": "steam-deal:252490:1799085600",
@@ -522,7 +522,7 @@
           "url": "https://store.steampowered.com/app/252490",
           "blurb": "Steam deal.",
           "original_price_cents": 3999,
-          "review_count": 538463,
+          "review_count": 538474,
           "review_label": "Very Positive",
           "percent_positive": 86,
           "popularity": 24
@@ -542,7 +542,7 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 60106,
+          "review_count": 60111,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
           "popularity": 27
@@ -562,10 +562,10 @@
           "url": "https://store.steampowered.com/app/227300",
           "blurb": "Steam deal.",
           "original_price_cents": 1999,
-          "review_count": 149596,
+          "review_count": 149606,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 97,
-          "popularity": 28
+          "popularity": 29
         }
       ],
       "paid_layout": 2

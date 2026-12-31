@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-31T17:47:17Z",
+  "last_full_check": "2026-12-31T18:47:25Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -487,7 +487,7 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 411684,
+          "review_count": 411689,
           "review_label": "Very Positive",
           "percent_positive": 89,
           "popularity": 15
@@ -530,7 +530,7 @@
           "review_count": 538548,
           "review_label": "Very Positive",
           "percent_positive": 86,
-          "popularity": 21
+          "popularity": 20
         },
         {
           "key": "steam-deal:3240220:1799085600",
@@ -547,7 +547,7 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 89267,
+          "review_count": 89279,
           "review_label": "Very Positive",
           "percent_positive": 82,
           "popularity": 22
@@ -570,7 +570,7 @@
           "review_count": 60148,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
-          "popularity": 24
+          "popularity": 23
         }
       ],
       "paid_layout": 2

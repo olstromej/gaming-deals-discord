@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel>
+  <title>PlayStation Plus – PlayStation.Blog</title>
+  <item>
+    <title>PlayStation Plus Monthly Games for January: Next Year Game</title>
+    <link>https://blog.playstation.com/2027/12/29/january/</link>
+    <pubDate>Wed, 29 Dec 2027 16:30:00 +0000</pubDate>
+    <description><![CDATA[Available from Tuesday January 4 to Monday February 7.]]></description>
+  </item>
+  <item>
+    <title>PlayStation Plus Monthly Games for December: Outgoing Year Game</title>
+    <link>https://blog.playstation.com/2027/11/24/december/</link>
+    <pubDate>Wed, 24 Nov 2027 16:30:00 +0000</pubDate>
+    <description><![CDATA[Available from Tuesday December 7 to Monday January 3.]]></description>
+  </item>
+  <item>
+    <title>PlayStation Plus Monthly Games for November: Expired Year Game</title>
+    <link>https://blog.playstation.com/2027/10/27/november/</link>
+    <pubDate>Wed, 27 Oct 2027 16:30:00 +0000</pubDate>
+    <description><![CDATA[Available from Tuesday November 2 to Monday December 6.]]></description>
+  </item>
+</channel>
+</rss>

@@ -1,12 +1,13 @@
 """PlayStation Blog RSS and PlayStation Store deal fixtures."""
 
 import copy
-from datetime import date
+from datetime import date, datetime, timezone
 from urllib.parse import parse_qs, urlparse
 
 from deals_bot.config import Config
-from deals_bot.filtering import passes_discount
+from deals_bot.filtering import choose_alerts, passes_discount
 from deals_bot.filtering import AlertSelection
+from deals_bot.format import render_alerts
 from deals_bot.sources.playstation import (
     enrich_playstation_sale_ends,
     parse_deal_products,
@@ -83,6 +84,104 @@ def test_upcoming_month_is_kept_and_the_month_after_is_not():
     deals = parse_psplus_feed(feed, today=date(2026, 12, 13))
     assert [deal.key for deal in deals] == ["psplus:2027-01"]
     assert "Next Game" in deals[0].blurb
+
+
+def _overlap_feed() -> bytes:
+    return (FIXTURES / "psplus_overlap_feed.xml").read_bytes()
+
+
+def test_overlap_keeps_december_games_through_the_january_claim_window():
+    deals = parse_psplus_feed(
+        _overlap_feed(),
+        now=datetime(2027, 1, 1, 0, 48, tzinfo=timezone.utc),
+    )
+    assert [deal.key for deal in deals] == ["psplus:2026-12", "psplus:2027-01"]
+    december, january = deals
+    assert "Tony Hawk’s Pro Skater 3+4" in december.blurb
+    assert "Dragon Ball Xenoverse 2" in december.blurb
+    assert "Amnesia: The Bunker" in december.blurb
+    assert "January 4" in december.ends_label
+    assert "Ghost of Yōtei Legends" in january.blurb
+    assert "January 5" in january.ends_label
+    assert "February 1" in january.ends_label
+    rendered = render_alerts(choose_alerts(deals, Config()))
+    assert "PlayStation Plus Essential — December 2026" in rendered
+    assert "PlayStation Plus Essential — January 2027" in rendered
+    assert "Monday January 4" in rendered
+    assert "Tuesday, January 5" in rendered
+
+
+def test_december_games_leave_after_the_us_store_cutoff():
+    still_open = parse_psplus_feed(
+        _overlap_feed(),
+        now=datetime(2027, 1, 5, 16, 59, tzinfo=timezone.utc),
+    )
+    assert [deal.key for deal in still_open] == ["psplus:2026-12", "psplus:2027-01"]
+
+    ended = parse_psplus_feed(
+        _overlap_feed(),
+        now=datetime(2027, 1, 5, 17, 0, tzinfo=timezone.utc),
+    )
+    assert [deal.key for deal in ended] == ["psplus:2027-01"]
+    rendered = render_alerts(choose_alerts(ended, Config()))
+    assert "PlayStation Plus Essential — January 2027" in rendered
+    assert "December 2026" not in rendered
+    assert "Tony Hawk" not in rendered
+    assert "Tuesday, January 5" in rendered
+
+
+def test_year_rollover_keeps_december_until_its_own_claim_window_ends():
+    feed = (FIXTURES / "psplus_year_rollover_feed.xml").read_bytes()
+    overlap = parse_psplus_feed(
+        feed,
+        now=datetime(2028, 1, 1, 0, 48, tzinfo=timezone.utc),
+    )
+    assert [deal.key for deal in overlap] == ["psplus:2027-12", "psplus:2028-01"]
+    assert "January 3" in overlap[0].ends_label
+    assert "January 4" in overlap[1].ends_label
+
+    after_end = parse_psplus_feed(
+        feed,
+        now=datetime(2028, 1, 4, 17, 0, tzinfo=timezone.utc),
+    )
+    assert [deal.key for deal in after_end] == ["psplus:2028-01"]
+
+
+def test_unparsed_availability_keeps_the_overlap_then_drops_the_old_month():
+    feed = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel>
+      <item>
+        <title>PlayStation Plus Monthly Games for January: Next Game</title>
+        <link>https://blog.playstation.com/2026/12/30/january/</link>
+        <pubDate>Wed, 30 Dec 2026 16:00:00 +0000</pubDate>
+        <description>January games are coming soon.</description>
+      </item>
+      <item>
+        <title>PlayStation Plus Monthly Games for December: Old Game</title>
+        <link>https://blog.playstation.com/2026/11/25/december/</link>
+        <pubDate>Wed, 25 Nov 2026 16:00:00 +0000</pubDate>
+        <description>December games are still listed without a window.</description>
+      </item>
+      <item>
+        <title>PlayStation Plus Monthly Games for November: Older Game</title>
+        <link>https://blog.playstation.com/2026/10/28/november/</link>
+        <pubDate>Wed, 28 Oct 2026 16:00:00 +0000</pubDate>
+        <description>November games are still listed without a window.</description>
+      </item>
+    </channel></rss>
+    """.encode()
+    overlap = parse_psplus_feed(
+        feed,
+        now=datetime(2027, 1, 1, 0, 48, tzinfo=timezone.utc),
+    )
+    assert [deal.key for deal in overlap] == ["psplus:2026-12", "psplus:2027-01"]
+    assert all(deal.ends_label is None for deal in overlap)
+
+    expired = parse_psplus_feed(
+        feed,
+        now=datetime(2027, 1, 8, 20, 0, tzinfo=timezone.utc),
+    )
+    assert [deal.key for deal in expired] == ["psplus:2027-01"]
 
 
 def test_store_fixture_filters_discount_platform_and_type():

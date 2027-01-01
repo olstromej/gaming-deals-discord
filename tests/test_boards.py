@@ -321,14 +321,24 @@ def test_migration_from_current_seen_state_reuses_live_messages(tmp_path):
     assert FREE_ID in loaded.messages
     assert PAID_ID in loaded.messages
     posted = _discord_posts(client)
-    assert posted
-    assert all(
-        payload["embeds"][0]["image"]["url"] == BANNER_PLAYTESTS_URL for payload in posted
-    )
-    assert loaded.boards["playtests"]
+    playtests_id = (original.get("boards") or {}).get("playtests")
+    if playtests_id:
+        assert posted == []
+        assert loaded.boards["playtests"] == playtests_id
+        assert playtests_id in loaded.messages
+    else:
+        assert posted
+        assert all(
+            payload["embeds"][0]["image"]["url"] == BANNER_PLAYTESTS_URL
+            for payload in posted
+        )
+        assert loaded.boards["playtests"]
     assert client.deletes == []
     edited = {message_id for message_id, _payload in client.edits}
-    assert edited <= {FREE_ID, PAID_ID}
+    allowed = {FREE_ID, PAID_ID}
+    if playtests_id:
+        allowed.add(playtests_id)
+    assert edited <= allowed
 
 
 def test_extra_tracked_copy_is_reported_and_left_in_place(tmp_path, capsys):

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2027-01-01T07:47:13Z",
+  "last_full_check": "2027-01-01T08:47:12Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -513,26 +513,6 @@
           "popularity": 20
         },
         {
-          "key": "steam-deal:3764200:1799085600",
-          "external_id": "3764200",
-          "title": "Resident Evil Requiem",
-          "platform": "Steam",
-          "source": "steam",
-          "kind": "deal",
-          "price": "$39.89",
-          "original_price": "$69.99",
-          "discount_percent": 43,
-          "ends_at": "2027-01-04T18:00:00Z",
-          "ends_label": null,
-          "url": "https://store.steampowered.com/app/3764200",
-          "blurb": "Steam deal.",
-          "original_price_cents": 6999,
-          "review_count": 60178,
-          "review_label": "Overwhelmingly Positive",
-          "percent_positive": 96,
-          "popularity": 23
-        },
-        {
           "key": "steam-deal:3240220:1799085600",
           "external_id": "3240220",
           "title": "Grand Theft Auto V Enhanced",
@@ -550,7 +530,27 @@
           "review_count": 89319,
           "review_label": "Very Positive",
           "percent_positive": 82,
-          "popularity": 24
+          "popularity": 23
+        },
+        {
+          "key": "steam-deal:3764200:1799085600",
+          "external_id": "3764200",
+          "title": "Resident Evil Requiem",
+          "platform": "Steam",
+          "source": "steam",
+          "kind": "deal",
+          "price": "$39.89",
+          "original_price": "$69.99",
+          "discount_percent": 43,
+          "ends_at": "2027-01-04T18:00:00Z",
+          "ends_label": null,
+          "url": "https://store.steampowered.com/app/3764200",
+          "blurb": "Steam deal.",
+          "original_price_cents": 6999,
+          "review_count": 60182,
+          "review_label": "Overwhelmingly Positive",
+          "percent_positive": 96,
+          "popularity": 25
         }
       ],
       "paid_layout": 2

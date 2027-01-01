@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2027-01-01T13:47:12Z",
+  "last_full_check": "2027-01-01T14:47:12Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -239,6 +239,26 @@
           "ends_label": "Tuesday, January 5 to Monday February 1",
           "url": "https://blog.playstation.com/2026/12/30/playstation-plus-monthly-games-for-january-ghost-of-yotei-legends-kena-bridge-of-spirits-party-animals-tails-of-iron-2-whiskers-of-winter/",
           "blurb": "\u2022 Ghost of Y\u014dtei Legends (PS5)\n\u2022 Kena: Bridge of Spirits (PS5, PS4)\n\u2022 Party Animals (PS5)\n\u2022 Tails of Iron 2: Whiskers of Winter (PS5, PS4)",
+          "original_price_cents": null,
+          "review_count": null,
+          "review_label": null,
+          "percent_positive": null,
+          "popularity": null
+        },
+        {
+          "key": "psplus:2026-12",
+          "external_id": "psplus:2026-12",
+          "title": "PlayStation Plus Essential \u2014 December 2026",
+          "platform": "PS5, PS4",
+          "source": "psplus",
+          "kind": "psplus",
+          "price": "Included with PS Plus Essential",
+          "original_price": null,
+          "discount_percent": null,
+          "ends_at": null,
+          "ends_label": "Tuesday, December 1 to Monday January 4",
+          "url": "https://blog.playstation.com/2026/11/25/playstation-plus-monthly-games-for-december-tony-hawks-pro-skater-34-dragon-ball-xenoverse-2-amnesia-the-bunker/",
+          "blurb": "\u2022 Tony Hawk\u2019s Pro Skater 3+4 (PS5, PS4)\n\u2022 Dragon Ball Xenoverse 2 (PS5, PS4)\n\u2022 Amnesia: The Bunker (PS4)",
           "original_price_cents": null,
           "review_count": null,
           "review_label": null,
@@ -487,10 +507,10 @@
           "url": "https://store.steampowered.com/app/252490",
           "blurb": "Steam deal.",
           "original_price_cents": 3999,
-          "review_count": 538616,
+          "review_count": 538619,
           "review_label": "Very Positive",
           "percent_positive": 86,
-          "popularity": 18
+          "popularity": 16
         },
         {
           "key": "steam-deal:1174180:1799085600",
@@ -507,7 +527,7 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 335028,
+          "review_count": 335038,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 19
@@ -547,7 +567,7 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 60192,
+          "review_count": 60195,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
           "popularity": 25

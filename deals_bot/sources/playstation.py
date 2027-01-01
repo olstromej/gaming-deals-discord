@@ -5,13 +5,13 @@ import re
 import sys
 import urllib.parse
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime, time, timezone
 from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree
 
 from deals_bot.config import Config
 from deals_bot.errors import DealsError
-from deals_bot.expiry import lookup_offer_end
+from deals_bot.expiry import PACIFIC, lookup_offer_end, psplus_window_end
 from deals_bot.filtering import AlertSelection, passes_discount, playstation_notable_score
 from deals_bot.http_client import HttpClient
 from deals_bot.models import Deal
@@ -227,23 +227,77 @@ def _month_year(month_name: str, announced: date | None) -> tuple[int, int] | No
     return year, month
 
 
-def _is_current_or_upcoming(year: int, month: int, today: date) -> bool:
-    if today.month == 12:
-        upcoming = (today.year + 1, 1)
-    else:
-        upcoming = (today.year, today.month + 1)
-    return (year, month) in {(today.year, today.month), upcoming}
+# Unparsed previous-month lineups stay through this Pacific calendar day of
+# the following month. Claim windows spill at most into the first week, and
+# this bound keeps a parse miss from lingering after the overlap.
+_UNPARSED_PREVIOUS_MONTH_LAST_DAY = 7
 
 
-def parse_psplus_feed(xml_bytes: bytes, today: date | None = None) -> list[Deal]:
-    """One embed per current or upcoming Essential month.
+def _feed_now(today: date | None, now: datetime | None) -> datetime:
+    if now is not None:
+        if now.tzinfo is None:
+            return now.replace(tzinfo=timezone.utc)
+        return now.astimezone(timezone.utc)
+    if today is not None:
+        local = datetime.combine(today, time(12, 0), tzinfo=PACIFIC)
+        return local.astimezone(timezone.utc)
+    return datetime.now(timezone.utc)
 
-    Game Catalog posts are Extra and Premium, so they are ignored. Months
-    older than this month and next month are ignored too. The link is the
-    blog post, because the feed does not include PlayStation Store product URLs.
+
+def _month_key_parts(key: str) -> tuple[int, int] | None:
+    matched = re.fullmatch(r"psplus:(\d{4})-(\d{2})", key or "")
+    if not matched:
+        return None
+    return int(matched.group(1)), int(matched.group(2))
+
+
+def _month_offset(year: int, month: int, today: date) -> int:
+    return (year - today.year) * 12 + (month - today.month)
+
+
+def _psplus_month_visible(deal: Deal, now: datetime) -> bool:
+    """Keep a lineup through its claim window, including the next-month overlap.
+
+    A parsed window uses the same US store cutoff as cleanup: 9:00 AM Pacific
+    on the day after the announced last day. An unparsed window falls back to
+    the current and next calendar months, plus the previous month through the
+    7th, so a parse miss neither hides a still-claimable month nor keeps an
+    expired one indefinitely.
     """
 
-    today = today or date.today()
+    placed = _month_key_parts(deal.key)
+    if placed is None:
+        return False
+    year, month = placed
+    today = now.astimezone(PACIFIC).date()
+    offset = _month_offset(year, month, today)
+    if offset > 1 or offset < -1:
+        return False
+    ends = psplus_window_end(deal)
+    if ends is not None:
+        if ends.tzinfo is None:
+            ends = ends.replace(tzinfo=timezone.utc)
+        return now < ends.astimezone(timezone.utc)
+    if offset >= 0:
+        return True
+    return today.day <= _UNPARSED_PREVIOUS_MONTH_LAST_DAY
+
+
+def parse_psplus_feed(
+    xml_bytes: bytes,
+    today: date | None = None,
+    *,
+    now: datetime | None = None,
+) -> list[Deal]:
+    """One embed per Essential month that is still claimable or coming next.
+
+    Game Catalog posts are Extra and Premium, so they are ignored. A month
+    stays until the claim window in its own announcement ends, even after the
+    calendar month rolls over. The link is the blog post, because the feed
+    does not include PlayStation Store product URLs.
+    """
+
+    now = _feed_now(today, now)
     try:
         root = ElementTree.fromstring(xml_bytes)
     except ElementTree.ParseError as exc:
@@ -275,8 +329,6 @@ def parse_psplus_feed(xml_bytes: bytes, today: date | None = None) -> list[Deal]
         if placed is None or announced is None:
             continue
         year, month = placed
-        if not _is_current_or_upcoming(year, month, today):
-            continue
         sections = _sections(html)
         lines: list[str] = []
         platform_tokens: list[str] = []
@@ -314,7 +366,13 @@ def parse_psplus_feed(xml_bytes: bytes, today: date | None = None) -> list[Deal]
         current = by_month.get(key)
         if current is None or announced >= current[0]:
             by_month[key] = (announced, deal)
-    return [entry[1] for entry in by_month.values()]
+    visible = [
+        entry[1]
+        for entry in by_month.values()
+        if _psplus_month_visible(entry[1], now)
+    ]
+    visible.sort(key=lambda deal: deal.key)
+    return visible
 
 
 def _discount(price: dict) -> tuple[int | None, bool]:
@@ -450,9 +508,9 @@ def fetch_psplus(client: HttpClient, config: Config) -> list[Deal]:
         config.ps_feed_url,
         headers={"Accept": "application/rss+xml, application/xml, text/xml, */*"},
     )
-    deals = parse_psplus_feed(body, today=date.today())
+    deals = parse_psplus_feed(body, now=datetime.now(timezone.utc))
     print(
-        f"PlayStation Plus months (this month or next): {len(deals)}",
+        f"PlayStation Plus months still in their claim window: {len(deals)}",
         file=sys.stderr,
     )
     return deals

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "seeded": true,
-  "last_full_check": "2026-12-31T23:47:16Z",
+  "last_full_check": "2027-01-01T00:47:14Z",
   "seen": {
     "epic-deal:611482b8586142cda48a0786eb8a127c:dc3a03c1ce5d467bb5db4693be7dbef8:60:2027-01-07T16:00:00Z": {
       "title": "Dead by Daylight",
@@ -246,26 +246,6 @@
           "popularity": null
         },
         {
-          "key": "psplus:2026-12",
-          "external_id": "psplus:2026-12",
-          "title": "PlayStation Plus Essential \u2014 December 2026",
-          "platform": "PS5, PS4",
-          "source": "psplus",
-          "kind": "psplus",
-          "price": "Included with PS Plus Essential",
-          "original_price": null,
-          "discount_percent": null,
-          "ends_at": null,
-          "ends_label": "Tuesday, December 1 to Monday January 4",
-          "url": "https://blog.playstation.com/2026/11/25/playstation-plus-monthly-games-for-december-tony-hawks-pro-skater-34-dragon-ball-xenoverse-2-amnesia-the-bunker/",
-          "blurb": "\u2022 Tony Hawk\u2019s Pro Skater 3+4 (PS5, PS4)\n\u2022 Dragon Ball Xenoverse 2 (PS5, PS4)\n\u2022 Amnesia: The Bunker (PS4)",
-          "original_price_cents": null,
-          "review_count": null,
-          "review_label": null,
-          "percent_positive": null,
-          "popularity": null
-        },
-        {
           "key": "epic:d5241c76f178492ea1540fce45616757:bc46e442de0b4d2aaf317a947e1c0ce1:2026-12-31T16:00:00Z:2027-01-07T16:00:00Z",
           "external_id": "d5241c76f178492ea1540fce45616757:bc46e442de0b4d2aaf317a947e1c0ce1",
           "title": "PAYDAY 3",
@@ -487,10 +467,10 @@
           "url": "https://store.steampowered.com/app/1091500",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 411733,
+          "review_count": 411747,
           "review_label": "Very Positive",
           "percent_positive": 89,
-          "popularity": 13
+          "popularity": 15
         },
         {
           "key": "steam-deal:252490:1799085600",
@@ -510,7 +490,7 @@
           "review_count": 538578,
           "review_label": "Very Positive",
           "percent_positive": 86,
-          "popularity": 16
+          "popularity": 18
         },
         {
           "key": "steam-deal:1174180:1799085600",
@@ -527,7 +507,7 @@
           "url": "https://store.steampowered.com/app/1174180",
           "blurb": "Steam deal.",
           "original_price_cents": 5999,
-          "review_count": 334918,
+          "review_count": 334925,
           "review_label": "Very Positive",
           "percent_positive": 92,
           "popularity": 20
@@ -547,10 +527,10 @@
           "url": "https://store.steampowered.com/app/3764200",
           "blurb": "Steam deal.",
           "original_price_cents": 6999,
-          "review_count": 60160,
+          "review_count": 60162,
           "review_label": "Overwhelmingly Positive",
           "percent_positive": 96,
-          "popularity": 23
+          "popularity": 22
         },
         {
           "key": "steam-deal:3240220:1799085600",
@@ -567,7 +547,7 @@
           "url": "https://store.steampowered.com/app/3240220",
           "blurb": "Steam deal.",
           "original_price_cents": 2999,
-          "review_count": 89301,
+          "review_count": 89303,
           "review_label": "Very Positive",
           "percent_positive": 82,
           "popularity": 26
